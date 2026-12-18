@@ -1,0 +1,17 @@
+# 依存関係
+node_modules/
+.pnpm-store/
+
+# ビルド成果物
+dist/
+*.tsbuildinfo
+
+# テスト・キャッシュ
+coverage/
+.vite/
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+*.log
+

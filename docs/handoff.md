@@ -34,20 +34,21 @@
 * **描画バックエンド**: 抽象 `Renderer` を介し、初期実装は **Canvas 2D**（将来 WebGL2 / WebGPU / 3D を追加可能）
 * **プラットフォーム抽象化**: `input` / `audio` / `assets` / `Clock` / `Storage` 等を `Platform / Backend` 層で隔離し、ブラウザ・デスクトップGUI・ヘッドレス自動テストに対応
 * **GUI基盤**: **Electron**（プロジェクト形式はコードベース側と意図的に分離し、Web(HTML5)書き出しを最優先）
+* **リポジトリ・パッケージ管理**: **pnpm（pnpm workspaces）によるモノレポ構成**（`packages/koma`、`packages/studio`、`apps/docs-web` を同居させつつ、パッケージ間の依存方向は厳格に分離）
 
 ---
 
 ## 4. 現在のワークスペース状態
 * 設計ドキュメントの作成まで完了。
-* ソースコード（`src/`）、`package.json`、ビルド環境（Vite / Vitest）などは **未作成**。
+* ルートのモノレポ設定（`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`）や `packages/koma/` 以下のソースコード、ビルド環境（Vite / Vitest）などは **未作成**。
 
 ---
 
 ## 5. 次のステップ（再開時のアクション）
 新しいチャットでは、以下から進める想定です。
 
-1. **フレームワーク側 MVP の実装計画・環境構築**:
-   * TypeScript + Vite（ライブラリモード）+ Vitest のセットアップ
-   * `src/core/`（`Game`, `Loop`, `Scene`, `Node`, `Signal`, `Platform` 抽象）と `src/math/`（`Vec2` 等）の実装
-   * `src/2d/`（`Node2D`, `Sprite`, `Camera2D`, `Collider2D`）と `src/backends/`（`Canvas2DRenderer`, `DOMInput`, `WebAudio`, `Headless`）の実装
-   * `examples/` での最小サンプル動作確認およびヘッドレスでのユニットテスト
+1. **モノレポ基盤とフレームワーク側 MVP の環境構築・実装**:
+   * ルートの `pnpm` ワークスペース設定および `packages/koma/` の TypeScript + Vite（ライブラリモード）+ Vitest セットアップ
+   * `packages/koma/src/core/`（`Game`, `Loop`, `Scene`, `Node`, `Signal`, `Platform` 抽象）と `packages/koma/src/math/`（`Vec2` 等）の実装
+   * `packages/koma/src/2d/`（`Node2D`, `Sprite`, `Camera2D`, `Collider2D`）と `packages/koma/src/backends/`（`Canvas2DRenderer`, `DOMInput`, `WebAudio`, `Headless`）の実装
+   * `packages/koma/examples/` での最小サンプル動作確認およびヘッドレスでのユニットテスト

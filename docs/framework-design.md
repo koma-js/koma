@@ -173,9 +173,9 @@ player.onDamaged.connect((amount) => {
 * 基本セット（`core` + `2d` + `input` + `audio`）は `"koma"` の1箇所から import 可能にする。
 * 大きめの拡張機能（`TileMap`、`ParticleSystem`、将来の3D等）は `"koma/tilemap"` のようなサブパスで分離し、Tree-shaking を効かせる。
 
-### 内部ディレクトリ構成案
+### 内部ディレクトリ構成案（モノレポ内の `packages/koma/`）
 ```text
-koma/
+packages/koma/
 ├── src/
 │   ├── core/       # マイクロカーネル（Game, Loop, Scene, Node, Signal, Platform抽象）
 │   ├── math/       # Vec2, Rect, Color, lerp, 乱数ユーティリティ
@@ -188,6 +188,7 @@ koma/
 ```
 
 ### 推奨ツールチェイン
+* **パッケージマネージャー**: pnpm（pnpm workspaces によるモノレポ管理）
 * **言語**: TypeScript（strict モード）
 * **開発サーバー / ビルド**: Vite（ライブラリモード）
 * **テスト**: Vitest
