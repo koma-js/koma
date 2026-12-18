@@ -19,9 +19,9 @@
 ## 2. 作成済みの設計ドキュメント
 新しいチャットでは、まず以下の3つのドキュメントを参照してください。
 
-1. [architecture.md](./architecture.md) — 全体アーキテクチャ（4層構造、マイクロカーネル＋モジュール分離、ノードツリー型、Renderer抽象、TypeScript方針）
-2. [framework-design.md](./framework-design.md) — コードベース側（フレームワーク）の詳細設計（ハイブリッドAPI、ライフサイクル、座標系、`input`/`audio`/`assets`、`Signal`、`Collider2D`、描画パイプライン、ディレクトリ構成、シリアライズ境界、デバッグ支援）
-3. [studio-design.md](./studio-design.md) — GUI側（デスクトップエンジン `koma` Studio）の詳細設計（Electron、4ペイン画面構成、Monaco Editor＋外部エディタ併用、プロジェクト形式、Web書き出し優先）
+1. [architecture.md](../architecture.md) — 全体アーキテクチャ（4層構造、マイクロカーネル＋モジュール分離、ノードツリー型、Renderer抽象、TypeScript方針、モノレポ構成）
+2. [framework-design.md](../framework-design.md) — コードベース側（フレームワーク）の詳細設計（ハイブリッドAPI、ライフサイクル、座標系、`input`/`audio`/`assets`、`Signal`、`Collider2D`、描画パイプライン、ディレクトリ構成、シリアライズ境界、デバッグ支援）
+3. [studio-design.md](../studio-design.md) — GUI側（デスクトップエンジン `koma` Studio）の詳細設計（Electron、4ペイン画面構成、Monaco Editor＋外部エディタ併用、プロジェクト形式、Web書き出し優先）
 
 ---
 
@@ -38,17 +38,7 @@
 
 ---
 
-## 4. 現在のワークスペース状態
-* 設計ドキュメントの作成まで完了。
-* ルートのモノレポ設定（`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`）や `packages/koma/` 以下のソースコード、ビルド環境（Vite / Vitest）などは **未作成**。
+## 4. 現在の進捗・タスク管理
+現在のワークスペース状態および実装タスクの進捗は、以下のファイルで管理しています。
 
----
-
-## 5. 次のステップ（再開時のアクション）
-新しいチャットでは、以下から進める想定です。
-
-1. **モノレポ基盤とフレームワーク側 MVP の環境構築・実装**:
-   * ルートの `pnpm` ワークスペース設定および `packages/koma/` の TypeScript + Vite（ライブラリモード）+ Vitest セットアップ
-   * `packages/koma/src/core/`（`Game`, `Loop`, `Scene`, `Node`, `Signal`, `Platform` 抽象）と `packages/koma/src/math/`（`Vec2` 等）の実装
-   * `packages/koma/src/2d/`（`Node2D`, `Sprite`, `Camera2D`, `Collider2D`）と `packages/koma/src/backends/`（`Canvas2DRenderer`, `DOMInput`, `WebAudio`, `Headless`）の実装
-   * `packages/koma/examples/` での最小サンプル動作確認およびヘッドレスでのユニットテスト
+* [tasks.md](./tasks.md) — 環境構築・MVP 実装・今後のタスクリスト
