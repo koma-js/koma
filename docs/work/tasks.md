@@ -28,11 +28,11 @@
 - [x] 補間（`lerp` 等）・角度変換・乱数ユーティリティの実装
 
 ### 2. コアランタイム（`packages/koma/src/core/`）
-- [ ] `Signal`（型付きイベント・破棄時の自動解除）
-- [ ] `Node`（親子ツリー、ライフサイクル、`destroy()` 遅延削除、型/名前取得）
-- [ ] `Scene`（`onEnter` / `onExit`、ルート管理）
-- [ ] `Loop` / `Game`（固定/可変フレーム更新、`dt` 上限クランプ、`step(dt)` 対応）
-- [ ] `Platform / Backend` 抽象と `input` / `audio` / `assets` ファサード
+- [x] `Signal`（型付きイベント・破棄時の自動解除）
+- [x] `Node`（親子ツリー、ライフサイクル、`destroy()` 遅延削除、型/名前取得）
+- [x] `Scene`（`onEnter` / `onExit`、ルート管理）
+- [x] `Loop` / `Game`（固定/可変フレーム更新、`dt` 上限クランプ、`step(dt)` 対応）
+- [x] `Platform / Backend` 抽象と `input` / `audio` / `assets` ファサード
 
 ### 3. 2D モジュール（`packages/koma/src/2d/`）
 - [ ] `Node2D`（ローカル/ワールド座標、度数法 `angle`、スケール、`zIndex`）
