@@ -1,0 +1,15 @@
+
+# <type>(<scope>): <変更内容の要約（1行）>
+# 例: feat(koma): Tween モジュールを追加
+# 例: chore(ci): GitHub Actions の CI ワークフローを追加
+#
+# --- type（変更の種類）---
+# feat     : 新機能・機能追加
+# fix      : バグ修正
+# docs     : ドキュメントのみの変更
+# test     : テストの追加・修正
+# refactor : リファクタリング（仕様変更なし）
+# chore    : ビルド設定・CI・雑務
+#
+# --- scope（変更対象・省略可）---
+# koma / studio / docs-web / docs / ci / repo
