@@ -11,12 +11,23 @@ import type {
 } from "./Platform.js";
 import type { Scene } from "./Scene.js";
 
+/** 実行環境に応じたデフォルト Platform ファクトリ（上位エントリポイントから登録される） */
+type DefaultPlatformFactory = (width: number, height: number, canvas?: HTMLCanvasElement) => Platform;
+let defaultPlatformFactory: DefaultPlatformFactory | null = null;
+
+/** @internal */
+export function setDefaultPlatformFactory(factory: DefaultPlatformFactory | null): void {
+  defaultPlatformFactory = factory;
+}
+
 /** Game 生成時の設定オプション */
 export interface GameOptions {
   /** ゲーム画面の幅（ピクセル）。デフォルト 800 */
   width?: number;
   /** ゲーム画面の高さ（ピクセル）。デフォルト 600 */
   height?: number;
+  /** 描画先の Canvas 要素（省略時はブラウザ環境で自動生成） */
+  canvas?: HTMLCanvasElement;
   /** 毎フレームの背景クリア色 */
   clearColor?: Color | string;
   /** 固定更新間隔（秒）。デフォルト 1/60 */
@@ -110,7 +121,9 @@ export class Game {
     this.clearColor = options.clearColor ?? Color.fromHex("#1a1a2e");
     this.debug = options.debug ?? false;
 
-    const fallback = createNoopPlatform(this.width, this.height);
+    const fallback = defaultPlatformFactory
+      ? defaultPlatformFactory(this.width, this.height, options.canvas)
+      : createNoopPlatform(this.width, this.height);
     this.platform = {
       renderer: options.platform?.renderer ?? fallback.renderer,
       input: options.platform?.input ?? fallback.input,

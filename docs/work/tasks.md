@@ -35,21 +35,21 @@
 - [x] `Platform / Backend` 抽象と `input` / `audio` / `assets` ファサード
 
 ### 3. 2D モジュール（`packages/koma/src/2d/`）
-- [ ] `Node2D`（ローカル/ワールド座標、度数法 `angle`、スケール、`zIndex`）
-- [ ] `Sprite`, `Shape2D`, `Text2D`
-- [ ] `Camera2D`, `UILayer`
-- [ ] `Collider2D`（AABB / 円、`onEnter` / `onStay` / `onExit`、`layer` / `mask`）
+- [x] `Node2D`（ローカル/ワールド座標、度数法 `angle`、スケール、`zIndex`）
+- [x] `Sprite`, `Shape2D`, `Text2D`
+- [x] `Camera2D`, `UILayer`
+- [x] `Collider2D`（AABB / 円、`onEnter` / `onStay` / `onExit`、`layer` / `mask`）
 
 ### 4. バックエンド実装（`packages/koma/src/backends/`）
-- [ ] `Headless` バックエンド（テスト用仮想入力・仮想時間・ダミー描画）
-- [ ] `Canvas2DRenderer`
-- [ ] `DOMInput`
-- [ ] `WebAudio`
+- [x] `Headless` バックエンド（テスト用仮想入力・仮想時間・ダミー描画）
+- [x] `Canvas2DRenderer`
+- [x] `DOMInput`
+- [x] `WebAudio`
 
 ### 5. 公開窓口・テスト・サンプル
-- [ ] `packages/koma/src/index.ts` からの公開 API 整理
-- [ ] `packages/koma/tests/` でのヘッドレスユニットテスト一式
-- [ ] `packages/koma/examples/` での最小サンプルゲーム動作確認
+- [x] `packages/koma/src/index.ts` からの公開 API 整理
+- [x] `packages/koma/tests/` でのヘッドレスユニットテスト一式
+- [x] `packages/koma/examples/` での最小サンプルゲーム動作確認（関数フック版・クラス継承版）
 
 ---
 

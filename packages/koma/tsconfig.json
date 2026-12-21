@@ -6,6 +6,7 @@
   "include": [
     "src",
     "tests",
+    "examples",
     "vite.config.ts"
   ]
 }

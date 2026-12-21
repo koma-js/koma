@@ -15,6 +15,8 @@ export class Scene extends Node {
 
   private _isActive = false;
   private readonly destroyQueue: Node[] = [];
+  private renderPipeline: ((scene: Scene, renderer: Renderer) => void) | null = null;
+  private postFixedUpdateHook: ((scene: Scene, dt: number) => void) | null = null;
 
   private readonly enterHooks: SceneLifecycleHook[] = [];
   private readonly exitHooks: SceneLifecycleHook[] = [];
@@ -95,11 +97,28 @@ export class Scene extends Node {
     }
   }
 
+  /**
+   * 描画パイプラインを差し替える（2D モジュール等が Collect → Sort → Draw を行うために使用）
+   * @internal
+   */
+  _setRenderPipeline(pipeline: ((scene: Scene, renderer: Renderer) => void) | null): void {
+    this.renderPipeline = pipeline;
+  }
+
+  /**
+   * 固定ステップ更新の末尾に実行するフックを登録する（Collider2D の衝突判定等で使用）
+   * @internal
+   */
+  _setPostFixedUpdateHook(hook: ((scene: Scene, dt: number) => void) | null): void {
+    this.postFixedUpdateHook = hook;
+  }
+
   /** @internal */
   _stepFixedUpdate(dt: number): void {
     this._traversePreOrder((node) => {
       node._invokeFixedUpdate(dt);
     });
+    this.postFixedUpdateHook?.(this, dt);
   }
 
   /** @internal */
@@ -111,6 +130,10 @@ export class Scene extends Node {
 
   /** @internal */
   _stepRender(renderer: Renderer): void {
+    if (this.renderPipeline) {
+      this.renderPipeline(this, renderer);
+      return;
+    }
     this._traversePreOrder((node) => {
       node._invokeRender(renderer);
     });
