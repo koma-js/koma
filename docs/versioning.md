@@ -37,8 +37,9 @@ Git タグおよびパッケージのバージョンには **セマンティッ�
 | :--- | :--- |
 | **`v0.1.0`** | フレームワーク（`packages/koma`）MVP 完成（付与済み） |
 | **`v0.1.x`** | MVP のバグ修正、エラーメッセージ改善、`debug: true` オーバーレイ等の小改善 |
-| **`v0.2.0`** | `packages/koma/src/modules/`（`Tween`, `ParticleSystem`, `TileMap` 等）およびサブパス `exports` 実装完了 |
-| **`v0.3.0`** | `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装完了 |
+| **`v0.2.0`** | エラーハンドリング基盤（`KomaError`・エラーコード体系・`game.onError`・警告出力）整備 |
+| **`v0.3.0`** | `packages/koma/src/modules/`（`Tween`, `ParticleSystem`, `TileMap` 等）およびサブパス `exports` 実装完了 |
+| **`v0.4.0`** | `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装完了 |
 | **`studio@v0.1.0`** | `packages/studio`（Electron 製 GUI エンジン）MVP 完成（この節目から独立タグ運用へ移行） |
 
 ### タグを打つ手順（3ステップ）
