@@ -108,12 +108,13 @@ function createNoopPlatform(width: number, height: number): Platform {
 export class Game {
   readonly width: number;
   readonly height: number;
-  readonly debug: boolean;
+  debug: boolean;
   clearColor: Color | string;
 
   readonly platform: Platform;
   private readonly loop: Loop;
   private currentScene: Scene | null = null;
+  private currentFps = 0;
 
   constructor(options: GameOptions = {}) {
     this.width = options.width ?? 800;
@@ -139,6 +140,11 @@ export class Game {
           this.currentScene?._stepFixedUpdate(fixedDt);
         },
         onUpdate: (dt) => {
+          if (dt > 0) {
+            const instantFps = 1 / dt;
+            this.currentFps =
+              this.currentFps === 0 ? instantFps : this.currentFps * 0.9 + instantFps * 0.1;
+          }
           this.platform.input.beginFrame();
           this.currentScene?._stepUpdate(dt);
         },
@@ -149,7 +155,10 @@ export class Game {
         onRender: () => {
           const { renderer } = this.platform;
           renderer.beginFrame(this.clearColor);
-          this.currentScene?._stepRender(renderer);
+          this.currentScene?._stepRender(renderer, this.debug);
+          if (this.debug && this.currentScene) {
+            this.renderDebugHud(renderer, this.currentScene);
+          }
           renderer.endFrame();
         },
       },
@@ -209,6 +218,28 @@ export class Game {
     this.currentScene?._deactivate();
     this.platform.input.dispose();
     this.platform.audio.dispose();
+  }
+
+  /** デバッグ用 HUD（FPS・アクティブノード数）を画面左上に描画する */
+  private renderDebugHud(renderer: Renderer, scene: Scene): void {
+    renderer.resetCamera();
+    const fps = Math.round(this.currentFps);
+    const nodeCount = scene._countActiveNodes();
+    const label = `FPS: ${fps} | Nodes: ${nodeCount}`;
+
+    renderer.drawRect(
+      0,
+      0,
+      190,
+      26,
+      { x: 8, y: 8, angle: 0, scaleX: 1, scaleY: 1 },
+      { fillColor: "#000000", alpha: 0.65 },
+    );
+    renderer.drawText(
+      label,
+      { x: 16, y: 21, angle: 0, scaleX: 1, scaleY: 1 },
+      { font: "12px monospace", color: "#a6e3a1", align: "left", baseline: "middle" },
+    );
   }
 }
 
