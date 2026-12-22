@@ -1,3 +1,4 @@
+import { KomaError } from "./errors.js";
 import type {
   AssetBackend,
   AssetManifest,
@@ -11,6 +12,7 @@ export interface ActivePlatformProvider {
   readonly input: InputBackend;
   readonly audio: AudioBackend;
   readonly assets: AssetBackend;
+  readonly reportError?: (error: KomaError | Error) => void;
 }
 
 let activeProvider: ActivePlatformProvider | null = null;
@@ -20,9 +22,19 @@ export function setActivePlatformProvider(provider: ActivePlatformProvider | nul
   activeProvider = provider;
 }
 
+/** @internal 非同期エラー等をアクティブな Game の onError（未登録時は console.error）へ通知する */
+export function reportActiveError(error: KomaError | Error): void {
+  if (activeProvider?.reportError) {
+    activeProvider.reportError(error);
+    return;
+  }
+  console.error(error.message);
+}
+
 function requireProvider(): ActivePlatformProvider {
   if (!activeProvider) {
-    throw new Error(
+    throw new KomaError(
+      "NO_ACTIVE_GAME",
       "アクティブな Game インスタンスがありません。先に `new Game()` を生成してください。",
     );
   }

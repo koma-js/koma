@@ -1,3 +1,4 @@
+import { KomaError } from "../core/errors.js";
 import type {
   Renderer,
   RenderTransform,
@@ -47,7 +48,10 @@ export class Canvas2DRenderer implements Renderer {
 
     const context = this.canvas.getContext("2d");
     if (!context) {
-      throw new Error("Canvas 2D コンテキスト（getContext('2d')）の取得に失敗しました。");
+      throw new KomaError(
+        "RENDERER_INIT_FAILED",
+        "Canvas 2D コンテキスト（getContext('2d')）の取得に失敗しました。",
+      );
     }
     this.ctx = context;
   }

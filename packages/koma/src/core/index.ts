@@ -1,3 +1,10 @@
+export {
+  KOMA_ERRORS,
+  KomaError,
+  type KomaErrorCode,
+  type KomaErrorId,
+  type KomaErrorOptions,
+} from "./errors.js";
 export { assets, audio, input } from "./facades.js";
 export { Game, type GameOptions } from "./Game.js";
 export { Loop, type LoopCallbacks, type LoopOptions } from "./Loop.js";

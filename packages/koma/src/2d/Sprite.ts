@@ -1,4 +1,5 @@
-import { assets } from "../core/facades.js";
+import { KomaError } from "../core/errors.js";
+import { assets, reportActiveError } from "../core/facades.js";
 import type { Renderer } from "../core/Platform.js";
 import { Node2D } from "./Node2D.js";
 
@@ -72,10 +73,15 @@ export class Sprite extends Node2D {
           this.loadedImage = img;
         },
         (err) => {
-          const reason = err instanceof Error ? err.message : String(err);
-          console.error(
-            `[koma] スプライト画像の読み込みに失敗しました: "${targetPath}" (${reason})`,
-          );
+          const error =
+            err instanceof KomaError
+              ? err
+              : new KomaError(
+                  "ASSET_LOAD_FAILED",
+                  `スプライト画像の読み込みに失敗しました: "${targetPath}" (${err instanceof Error ? err.message : String(err)})`,
+                  { cause: err },
+                );
+          reportActiveError(error);
         },
       );
     }

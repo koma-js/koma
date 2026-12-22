@@ -1,3 +1,4 @@
+import { warnOnce } from "../core/errors.js";
 import type { AssetBackend, AudioBackend, AudioPlayOptions } from "../core/Platform.js";
 import { clamp } from "../math/utils.js";
 
@@ -56,9 +57,16 @@ export class WebAudio implements AudioBackend {
   }
 
   play(key: string, options: AudioPlayOptions = {}): void {
-    const ctx = this.ensureContext();
     const buffer = this.resolveBuffer(key);
-    if (!ctx || !this.masterGain || !buffer) return;
+    if (!buffer) {
+      warnOnce(
+        `audio:missing:${key}`,
+        `音声 "${key}" が未ロードまたは見つからないため再生をスキップしました。`,
+      );
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
 
     if (ctx.state === "suspended") {
       void ctx.resume();
@@ -79,9 +87,16 @@ export class WebAudio implements AudioBackend {
   playBgm(key: string, options: AudioPlayOptions = {}): void {
     this.stopBgm();
 
-    const ctx = this.ensureContext();
     const buffer = this.resolveBuffer(key);
-    if (!ctx || !this.masterGain || !buffer) return;
+    if (!buffer) {
+      warnOnce(
+        `audio:missing:${key}`,
+        `BGM "${key}" が未ロードまたは見つからないため再生をスキップしました。`,
+      );
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
 
     if (ctx.state === "suspended") {
       void ctx.resume();

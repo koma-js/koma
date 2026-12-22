@@ -62,11 +62,11 @@
 ## 現在のフェーズ：`v0.2.0` エラーハンドリング整備
 > 設計仕様は [error-handling.md](../error-handling.md) を参照してください。
 
-- [ ] `packages/koma/src/core/errors.ts` の実装（`KomaError`, `errorId` / `code` 定義テーブル、`warnOnce` 等）
-- [ ] 既存 `throw new Error` 箇所の `KomaError` 置き換え（`facades.ts`, `Node.ts`, `Color.ts`, `Canvas2DRenderer.ts`, `BrowserPlatform.ts`, `Game.ts`）
-- [ ] サイレント失敗箇所の警告追加（`WebAudio.ts`, `Node.ts` の `getNode`）
-- [ ] `Game` / `Loop` への `game.onError`（`Signal`）組み込みと `Sprite.ts` のエラー連携
-- [ ] エラーハンドリングのユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+- [x] `packages/koma/src/core/errors.ts` の実装（`KomaError`, `errorId` / `code` 定義テーブル、`warnOnce` 等）
+- [x] 既存 `throw new Error` 箇所の `KomaError` 置き換え（`facades.ts`, `Node.ts`, `Color.ts`, `Canvas2DRenderer.ts`, `BrowserPlatform.ts`, `Game.ts`）
+- [x] サイレント失敗箇所の警告追加（`WebAudio.ts`, `Node.ts` の `getNode`）
+- [x] `Game` / `Loop` への `game.onError`（`Signal`）組み込みと `Sprite.ts` のエラー連携
+- [x] エラーハンドリングのユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 
 ---
 
