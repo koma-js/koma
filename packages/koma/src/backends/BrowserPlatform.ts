@@ -1,3 +1,4 @@
+import { KomaError } from "../core/errors.js";
 import type { AssetBackend, AssetManifest, ClockDriver, Platform } from "../core/Platform.js";
 import { Canvas2DRenderer } from "./Canvas2DRenderer.js";
 import { DOMInput } from "./DOMInput.js";
@@ -43,7 +44,7 @@ export class BrowserAssets implements AssetBackend {
       const element = new Image();
       element.onload = () => resolve(element);
       element.onerror = () =>
-        reject(new Error(`画像の読み込みに失敗しました: "${path}"`));
+        reject(new KomaError("ASSET_LOAD_FAILED", `画像の読み込みに失敗しました: "${path}"`));
       element.src = path;
     });
     this.store.set(path, img);
@@ -56,12 +57,18 @@ export class BrowserAssets implements AssetBackend {
 
     const response = await fetch(path);
     if (!response.ok) {
-      throw new Error(`音声ファイルの読み込みに失敗しました (${response.status}): "${path}"`);
+      throw new KomaError(
+        "ASSET_LOAD_FAILED",
+        `音声ファイルの読み込みに失敗しました (${response.status}): "${path}"`,
+      );
     }
     const arrayBuffer = await response.arrayBuffer();
     const ctx = this.getAudioContext?.();
     if (!ctx) {
-      throw new Error(`音声をデコードするための AudioContext が利用できません: "${path}"`);
+      throw new KomaError(
+        "AUDIO_DECODE_FAILED",
+        `音声をデコードするための AudioContext が利用できません: "${path}"`,
+      );
     }
     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
     this.store.set(path, audioBuffer);

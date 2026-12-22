@@ -1,3 +1,4 @@
+import { KomaError, warnOnce } from "./errors.js";
 import type { Renderer } from "./Platform.js";
 import type { Scene } from "./Scene.js";
 import type { SignalOwner, Unsubscribe } from "./Signal.js";
@@ -102,20 +103,32 @@ export class Node implements SignalOwner {
    */
   add<T extends Node>(child: T): T {
     if (this._isDestroyed) {
-      throw new Error(`破棄済みのノード "${this.name || this.type}" に子ノードを追加できません。`);
+      throw new KomaError(
+        "INVALID_NODE_OPERATION",
+        `破棄済みのノード "${this.name || this.type}" に子ノードを追加できません。`,
+      );
     }
     if (child._isDestroyed) {
-      throw new Error(`破棄済みの子ノード "${child.name || child.type}" は追加できません。`);
+      throw new KomaError(
+        "INVALID_NODE_OPERATION",
+        `破棄済みの子ノード "${child.name || child.type}" は追加できません。`,
+      );
     }
     if (child === (this as Node)) {
-      throw new Error("自分自身を子ノードとして追加することはできません。");
+      throw new KomaError(
+        "INVALID_NODE_OPERATION",
+        "自分自身を子ノードとして追加することはできません。",
+      );
     }
 
     // 循環参照（先祖を子として追加しようとした場合）を防止する
     let ancestor: Node | null = this._parent;
     while (ancestor) {
       if (ancestor === (child as Node)) {
-        throw new Error("先祖ノードを子として追加することはできません（循環参照）。");
+        throw new KomaError(
+          "INVALID_NODE_OPERATION",
+          "先祖ノードを子として追加することはできません（循環参照）。",
+        );
       }
       ancestor = ancestor._parent;
     }
@@ -170,6 +183,10 @@ export class Node implements SignalOwner {
         if (!ctor || child instanceof ctor) {
           return child as T;
         }
+        warnOnce(
+          `node:type-mismatch:${name}:${ctor.name}`,
+          `ノード "${name}" は見つかりましたが型が一致しません（実際: ${child.type}, 期待: ${ctor.name}）。`,
+        );
       }
       const found = child.getNode(name, ctor);
       if (found) return found;

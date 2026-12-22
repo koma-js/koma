@@ -1,5 +1,6 @@
 import { Color } from "../math/Color.js";
-import { setActivePlatformProvider } from "./facades.js";
+import { KomaError } from "./errors.js";
+import { type ActivePlatformProvider, setActivePlatformProvider } from "./facades.js";
 import { Loop } from "./Loop.js";
 import type {
   AssetBackend,
@@ -10,6 +11,7 @@ import type {
   Renderer,
 } from "./Platform.js";
 import type { Scene } from "./Scene.js";
+import { Signal } from "./Signal.js";
 
 /** 実行環境に応じたデフォルト Platform ファクトリ（上位エントリポイントから登録される） */
 type DefaultPlatformFactory = (width: number, height: number, canvas?: HTMLCanvasElement) => Platform;
@@ -112,13 +114,23 @@ export class Game {
   clearColor: Color | string;
 
   readonly platform: Platform;
+  /** ゲームループや非同期処理で発生したエラーを受け取る通知窓口 */
+  readonly onError = new Signal<(error: KomaError | Error) => void>();
   private readonly loop: Loop;
   private currentScene: Scene | null = null;
   private currentFps = 0;
 
   constructor(options: GameOptions = {}) {
-    this.width = options.width ?? 800;
-    this.height = options.height ?? 600;
+    const width = options.width ?? 800;
+    const height = options.height ?? 600;
+    if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+      throw new KomaError(
+        "INVALID_ARGUMENT",
+        `Game の幅・高さは正の数値である必要があります (width=${width}, height=${height})。`,
+      );
+    }
+    this.width = width;
+    this.height = height;
     this.clearColor = options.clearColor ?? Color.fromHex("#1a1a2e");
     this.debug = options.debug ?? false;
 
@@ -137,29 +149,37 @@ export class Game {
       this.platform.clock,
       {
         onFixedUpdate: (fixedDt) => {
-          this.currentScene?._stepFixedUpdate(fixedDt);
+          this.runSafely(() => {
+            this.currentScene?._stepFixedUpdate(fixedDt);
+          });
         },
         onUpdate: (dt) => {
-          if (dt > 0) {
-            const instantFps = 1 / dt;
-            this.currentFps =
-              this.currentFps === 0 ? instantFps : this.currentFps * 0.9 + instantFps * 0.1;
-          }
-          this.platform.input.beginFrame();
-          this.currentScene?._stepUpdate(dt);
+          this.runSafely(() => {
+            if (dt > 0) {
+              const instantFps = 1 / dt;
+              this.currentFps =
+                this.currentFps === 0 ? instantFps : this.currentFps * 0.9 + instantFps * 0.1;
+            }
+            this.platform.input.beginFrame();
+            this.currentScene?._stepUpdate(dt);
+          });
         },
         onAfterUpdate: () => {
-          this.currentScene?._flushDestroyQueue();
-          this.platform.input.endFrame();
+          this.runSafely(() => {
+            this.currentScene?._flushDestroyQueue();
+            this.platform.input.endFrame();
+          });
         },
         onRender: () => {
-          const { renderer } = this.platform;
-          renderer.beginFrame(this.clearColor);
-          this.currentScene?._stepRender(renderer, this.debug);
-          if (this.debug && this.currentScene) {
-            this.renderDebugHud(renderer, this.currentScene);
-          }
-          renderer.endFrame();
+          this.runSafely(() => {
+            const { renderer } = this.platform;
+            renderer.beginFrame(this.clearColor);
+            this.currentScene?._stepRender(renderer, this.debug);
+            if (this.debug && this.currentScene) {
+              this.renderDebugHud(renderer, this.currentScene);
+            }
+            renderer.endFrame();
+          });
         },
       },
       {
@@ -169,7 +189,7 @@ export class Game {
     );
 
     // ファサード（input / audio / assets）の参照先を自身に設定する
-    setActivePlatformProvider(this.platform);
+    setActivePlatformProvider(this.createPlatformProvider());
   }
 
   /** 現在実行中のシーン */
@@ -186,7 +206,7 @@ export class Game {
    * 指定したシーンでゲームを開始する
    */
   start(scene: Scene): this {
-    setActivePlatformProvider(this.platform);
+    setActivePlatformProvider(this.createPlatformProvider());
     this.changeScene(scene);
     this.loop.start();
     return this;
@@ -206,7 +226,7 @@ export class Game {
    * 1フレーム分を手動で進める（ヘッドレス環境やテスト用）
    */
   step(dt: number = 1 / 60): void {
-    setActivePlatformProvider(this.platform);
+    setActivePlatformProvider(this.createPlatformProvider());
     this.loop.step(dt);
   }
 
@@ -240,6 +260,37 @@ export class Game {
       { x: 16, y: 21, angle: 0, scaleX: 1, scaleY: 1 },
       { font: "12px monospace", color: "#a6e3a1", align: "left", baseline: "middle" },
     );
+  }
+
+  private createPlatformProvider(): ActivePlatformProvider {
+    return {
+      input: this.platform.input,
+      audio: this.platform.audio,
+      assets: this.platform.assets,
+      reportError: (error) => {
+        if (this.onError.size > 0) {
+          this.onError.emit(error);
+        } else {
+          console.error(error.message);
+        }
+      },
+    };
+  }
+
+  private runSafely(fn: () => void): void {
+    try {
+      fn();
+    } catch (err) {
+      const error =
+        err instanceof Error
+          ? err
+          : new KomaError("RUNTIME_ERROR", String(err), { cause: err });
+      if (this.onError.size > 0) {
+        this.onError.emit(error);
+      } else {
+        throw error;
+      }
+    }
   }
 }
 

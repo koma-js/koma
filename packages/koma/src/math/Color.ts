@@ -1,3 +1,4 @@
+import { KomaError } from "../core/errors.js";
 import { clamp, lerp } from "./utils.js";
 
 /**
@@ -40,7 +41,7 @@ export class Color {
         : clean;
 
     if (normalized.length !== 6 && normalized.length !== 8) {
-      throw new Error(`不正な16進カラーコードです: "${hex}"`);
+      throw new KomaError("INVALID_ARGUMENT", `不正な16進カラーコードです: "${hex}"`);
     }
 
     const r = Number.parseInt(normalized.slice(0, 2), 16);
@@ -49,7 +50,7 @@ export class Color {
     const a = normalized.length === 8 ? Number.parseInt(normalized.slice(6, 8), 16) / 255 : 1;
 
     if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) || Number.isNaN(a)) {
-      throw new Error(`不正な16進カラーコードです: "${hex}"`);
+      throw new KomaError("INVALID_ARGUMENT", `不正な16進カラーコードです: "${hex}"`);
     }
 
     return new Color(r, g, b, a);
