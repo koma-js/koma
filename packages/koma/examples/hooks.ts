@@ -16,6 +16,7 @@ const game = new Game({
   width: 800,
   height: 600,
   clearColor: Color.fromHex("#1a1a2e"),
+  debug: true,
 });
 
 const scene = new Scene("HookSample");
@@ -27,7 +28,7 @@ const scoreText = ui.add(
   new Text2D("SCORE: 0", { font: "bold 20px sans-serif", color: "#ffffff" }),
 ).pos(20, 20);
 ui.add(
-  new Text2D("矢印キー / WASD で移動（関数フック版）", {
+  new Text2D("矢印キー / WASD で移動・Space でデバッグ表示切替（関数フック版）", {
     font: "14px sans-serif",
     color: "#a6adc8",
   }),
@@ -39,6 +40,9 @@ const playerCollider = player.add(Collider2D.rect(36, 36));
 player.add(new Camera2D());
 
 player.onUpdate((dt) => {
+  if (input.isPressed(" ")) {
+    game.debug = !game.debug;
+  }
   const speed = 240;
   if (input.isDown("ArrowRight") || input.isDown("d")) player.x += speed * dt;
   if (input.isDown("ArrowLeft") || input.isDown("a")) player.x -= speed * dt;

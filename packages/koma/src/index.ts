@@ -11,7 +11,7 @@ setDefaultPlatformFactory((width, height, canvas) => {
 });
 
 /** koma.js バージョン */
-export const KOMA_VERSION = "0.1.0";
+export const KOMA_VERSION = "0.1.1";
 
 // バックエンド実装
 export * from "./backends/index.js";
