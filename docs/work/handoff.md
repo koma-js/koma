@@ -22,6 +22,7 @@
 1. [architecture.md](../architecture.md) — 全体アーキテクチャ（4層構造、マイクロカーネル＋モジュール分離、ノードツリー型、Renderer抽象、TypeScript方針、モノレポ構成）
 2. [framework-design.md](../framework-design.md) — コードベース側（フレームワーク）の詳細設計（ハイブリッドAPI、ライフサイクル、座標系、`input`/`audio`/`assets`、`Signal`、`Collider2D`、描画パイプライン、ディレクトリ構成、シリアライズ境界、デバッグ支援）
 3. [studio-design.md](../studio-design.md) — GUI側（デスクトップエンジン `koma` Studio）の詳細設計（Electron、4ペイン画面構成、Monaco Editor＋外部エディタ併用、プロジェクト形式、Web書き出し優先）
+4. [versioning.md](../versioning.md) — バージョニング・リリース運用ガイド（SemVer、モノレポでの統一→独立移行方針、データ形式 `formatVersion`、タグ付け手順）
 
 ---
 
