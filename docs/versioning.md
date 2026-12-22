@@ -59,18 +59,25 @@ Git タグおよびパッケージのバージョンには **セマンティッ�
 | **パッケージの `version`** | `packages/koma/package.json` の `"version"`<br>将来の `packages/studio/package.json` | Git タグを打つ**直前**のリリース準備コミットで更新する。 |
 | **ランタイム定数** | `packages/koma/src/index.ts` の `KOMA_VERSION` | `package.json` の `"version"` と同じタイミングで揃えて更新する。 |
 | **データ形式バージョン** | `*.scene.json` / `koma.project.json` の `"formatVersion": 1`（整数連番） | シリアライズ境界／Studio 保存機能を実装するときに `1` で導入。過去の JSON が読めなくなる**破壊的構造変更時のみ** `+1` する。 |
-| **リリースノート** | `CHANGELOG.md`（一覧）<br>`changelogs/v<major>/v<version>.md`（詳細）<br>および GitHub Releases | Git タグを打つ**直前のリリース準備コミット**でファイルを作成・追記し、タグ push 後に GitHub Releases へ「概要＋詳細ファイルへのリンク」を記載して公開する。 |
+| **リリースノート** | `CHANGELOG.md`（一覧）<br>`changelogs/v<major>/v<version>.md`（詳細）<br>および GitHub Releases | Git タグを打つ**直前のリリース準備コミット**でファイルを作成・追記し、タグ push 後に GitHub Releases へ「概要＋主な変更点＋詳細リンク」を記載して公開する。 |
 | **ドキュメント対象表記** | `apps/docs-web/` 内の対応バージョン表示 | `docs-web` 初期構築時、およびマイナー／メジャーリリース（`v0.2.0` 等）のタイミングで更新する。 |
 
 ### GitHub Releases 記載テンプレート
-タグ時点のファイルへリンクするため、ブランチ（`main`）ではなく**タグ名（例：`v0.1.0`）の URL** を貼ります。
+* **Release title**:
+  * 統一タグ運用中（`v0.x`）: `koma.js - v<version>`（例：`koma.js - v0.1.1`）
+  * 独立タグ移行後: `koma - v<version>` / `koma Studio - v<version>`
+* **Release notes**:
+  タグ時点のファイルへリンクするため、ブランチ（`main`）ではなく**タグ名（例：`v0.1.1`）の URL** を貼ります。
 
 ```markdown
 ## 概要
-（このリリースのハイライトを 2〜4 行で記載）
+（このリリースの位置づけを 1〜2 行で記載）
+
+## 主な変更点
+- （カテゴリや機能ごとに 3〜6 個の箇条書きで具体的に記載）
 
 ## 詳細な変更内容
 詳細なリリースノートは以下を参照してください。
-👉 [changelogs/v0/v0.1.0.md](https://github.com/koma-js/koma/blob/v0.1.0/changelogs/v0/v0.1.0.md)
+👉 [changelogs/v0/v0.1.1.md](https://github.com/koma-js/koma/blob/v0.1.1/changelogs/v0/v0.1.1.md)
 ```
 
