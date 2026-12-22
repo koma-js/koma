@@ -15,7 +15,7 @@ export class Scene extends Node {
 
   private _isActive = false;
   private readonly destroyQueue: Node[] = [];
-  private renderPipeline: ((scene: Scene, renderer: Renderer) => void) | null = null;
+  private renderPipeline: ((scene: Scene, renderer: Renderer, debug: boolean) => void) | null = null;
   private postFixedUpdateHook: ((scene: Scene, dt: number) => void) | null = null;
 
   private readonly enterHooks: SceneLifecycleHook[] = [];
@@ -101,7 +101,7 @@ export class Scene extends Node {
    * 描画パイプラインを差し替える（2D モジュール等が Collect → Sort → Draw を行うために使用）
    * @internal
    */
-  _setRenderPipeline(pipeline: ((scene: Scene, renderer: Renderer) => void) | null): void {
+  _setRenderPipeline(pipeline: ((scene: Scene, renderer: Renderer, debug: boolean) => void) | null): void {
     this.renderPipeline = pipeline;
   }
 
@@ -129,14 +129,30 @@ export class Scene extends Node {
   }
 
   /** @internal */
-  _stepRender(renderer: Renderer): void {
+  _stepRender(renderer: Renderer, debug: boolean = false): void {
     if (this.renderPipeline) {
-      this.renderPipeline(this, renderer);
+      this.renderPipeline(this, renderer, debug);
       return;
     }
     this._traversePreOrder((node) => {
       node._invokeRender(renderer);
     });
+  }
+
+  /** シーン内のアクティブな子孫ノード数を数える（デバッグ表示用） */
+  _countActiveNodes(): number {
+    let count = 0;
+    const visit = (node: Node): void => {
+      if (node.isDestroyed) return;
+      for (const child of node.children) {
+        if (!child.isDestroyed) {
+          count++;
+          visit(child);
+        }
+      }
+    };
+    visit(this);
+    return count;
   }
 
   /**

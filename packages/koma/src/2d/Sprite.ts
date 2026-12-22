@@ -66,9 +66,18 @@ export class Sprite extends Node2D {
     }
     if (!this.loadingStarted) {
       this.loadingStarted = true;
-      void assets.loadImage(this.source).then((img) => {
-        this.loadedImage = img;
-      });
+      const targetPath = this.source;
+      void assets.loadImage(targetPath).then(
+        (img) => {
+          this.loadedImage = img;
+        },
+        (err) => {
+          const reason = err instanceof Error ? err.message : String(err);
+          console.error(
+            `[koma] スプライト画像の読み込みに失敗しました: "${targetPath}" (${reason})`,
+          );
+        },
+      );
     }
     return undefined;
   }

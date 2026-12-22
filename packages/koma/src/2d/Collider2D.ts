@@ -42,6 +42,11 @@ export class Collider2D extends Node2D implements Collider2DLike {
   /** 現在接触中のコライダー集合 */
   private readonly activeCollisions = new Set<Collider2D>();
 
+  /** 現在いずれかのコライダーと接触中かどうか */
+  get isColliding(): boolean {
+    return this.activeCollisions.size > 0;
+  }
+
   constructor(shape: ColliderShape, options: Collider2DOptions = {}) {
     super();
     this.shape = shape;

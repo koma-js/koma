@@ -30,10 +30,20 @@ export interface UILayerLike {
   readonly visible: boolean;
 }
 
-/** Collider2D 更新用の最小インターフェース */
+/** Collider2D 更新・デバッグ描画用の最小インターフェース */
 export interface Collider2DLike {
   readonly isCollider2D: true;
   readonly enabled: boolean;
+  readonly isColliding: boolean;
+  readonly shape:
+    | { kind: "rect"; width: number; height: number }
+    | { kind: "circle"; radius: number };
+  getWorldTransform(): { x: number; y: number; angle: number; scaleX: number; scaleY: number };
+}
+
+interface DebugNode2DLike {
+  readonly globalX: number;
+  readonly globalY: number;
 }
 
 type ColliderStepHandler = (colliders: Collider2DLike[]) => void;
@@ -72,7 +82,7 @@ export function ensureScene2DPipeline(scene: Scene): void {
 /**
  * Collect → Sort → Draw の 3 段階で 2D シーンを描画する
  */
-function renderScene2D(scene: Scene, renderer: Renderer): void {
+function renderScene2D(scene: Scene, renderer: Renderer, debug: boolean): void {
   const worldNodes: RenderEntry[] = [];
   const uiNodes: RenderEntry[] = [];
   let activeCamera: Camera2DLike | null = null;
@@ -136,10 +146,49 @@ function renderScene2D(scene: Scene, renderer: Renderer): void {
   for (const entry of worldNodes) {
     entry.node._invokeRender(renderer);
   }
+  if (debug) {
+    drawDebugOverlays(worldNodes, renderer);
+  }
 
   renderer.resetCamera();
   for (const entry of uiNodes) {
     entry.node._invokeRender(renderer);
+  }
+  if (debug) {
+    drawDebugOverlays(uiNodes, renderer);
+  }
+}
+
+/** 2D ノードの原点マーカーと Collider2D の当たり判定枠を描画する */
+function drawDebugOverlays(entries: RenderEntry[], renderer: Renderer): void {
+  for (const { node } of entries) {
+    if (isCollider2DLike(node)) {
+      const transform = node.getWorldTransform();
+      const strokeColor = !node.enabled
+        ? "#6c7086"
+        : node.isColliding
+          ? "#ff595e"
+          : "#2ec4b6";
+      const style = { strokeColor, lineWidth: 1.5, alpha: 0.9 };
+
+      if (node.shape.kind === "rect") {
+        const w = node.shape.width;
+        const h = node.shape.height;
+        renderer.drawRect(-w / 2, -h / 2, w, h, { ...transform, angle: 0 }, style);
+      } else {
+        const r = node.shape.radius;
+        const scale = Math.max(Math.abs(transform.scaleX), Math.abs(transform.scaleY));
+        renderer.drawCircle(r, { ...transform, angle: 0, scaleX: scale, scaleY: scale }, style);
+      }
+      continue;
+    }
+
+    if (isNode2DLike(node) && !isUILayerLike(node) && !isCamera2DLike(node)) {
+      const pos = node as unknown as DebugNode2DLike;
+      const style = { strokeColor: "#f9c74f", lineWidth: 1, alpha: 0.85 };
+      renderer.drawLine(pos.globalX - 4, pos.globalY, pos.globalX + 4, pos.globalY, style);
+      renderer.drawLine(pos.globalX, pos.globalY - 4, pos.globalX, pos.globalY + 4, style);
+    }
   }
 }
 

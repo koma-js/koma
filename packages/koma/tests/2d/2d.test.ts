@@ -187,3 +187,98 @@ describe("2d/Collider2D", () => {
   });
 });
 
+describe("2d/DebugOverlay & Sprite Error Handling", () => {
+  it("debug: true のとき Collider2D 枠・Node2D 原点・FPS/ノード数 HUD が描画される", () => {
+    const drawRect = vi.fn();
+    const drawCircle = vi.fn();
+    const drawLine = vi.fn();
+    const drawText = vi.fn();
+
+    const renderer: Renderer = {
+      width: 800,
+      height: 600,
+      beginFrame() {},
+      endFrame() {},
+      setCamera() {},
+      resetCamera() {},
+      drawSprite() {},
+      drawRect,
+      drawCircle,
+      drawLine,
+      drawText,
+    };
+
+    const game = new Game({ debug: true, fixedDeltaTime: 0.02, platform: { renderer } });
+    const scene = new Scene();
+    const box = scene.add(new Node2D().pos(100, 100));
+    box.add(Collider2D.rect(30, 30));
+    scene.add(Collider2D.circle(15).pos(110, 100)); // 接触状態になる
+
+    game.start(scene);
+    game.step(0.02);
+
+    // Collider2D 矩形枠（接触中なので #ff595e）+ HUD 背景
+    expect(drawRect).toHaveBeenCalledWith(
+      -15,
+      -15,
+      30,
+      30,
+      expect.objectContaining({ x: 100, y: 100 }),
+      expect.objectContaining({ strokeColor: "#ff595e" }),
+    );
+    expect(drawCircle).toHaveBeenCalledWith(
+      15,
+      expect.objectContaining({ x: 110, y: 100 }),
+      expect.objectContaining({ strokeColor: "#ff595e" }),
+    );
+    // Node2D の原点十字（2本）
+    expect(drawLine).toHaveBeenCalledTimes(2);
+    // HUD テキスト（FPS と Nodes）
+    expect(drawText).toHaveBeenCalledWith(
+      "FPS: 50 | Nodes: 3",
+      expect.anything(),
+      expect.anything(),
+    );
+
+    // debug をオフにすると追加のデバッグ描画が止まる
+    drawLine.mockClear();
+    drawText.mockClear();
+    game.debug = false;
+    game.step(0.02);
+    expect(drawLine).not.toHaveBeenCalled();
+    expect(drawText).not.toHaveBeenCalled();
+  });
+
+  it("Sprite の画像ロード失敗時に分かりやすいエラーログを出力する", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const game = new Game({
+      platform: {
+        assets: {
+          async load() {},
+          async loadImage() {
+            throw new Error("404 Not Found");
+          },
+          async loadAudio() {
+            return undefined;
+          },
+          get: () => undefined,
+          has: () => false,
+          clear() {},
+        },
+      },
+    });
+
+    const scene = new Scene();
+    scene.add(new Sprite("missing.png"));
+    game.start(scene);
+    game.step(0.016);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy.mock.calls[0]?.[0]).toContain('missing.png');
+    errorSpy.mockRestore();
+  });
+});
+
+
