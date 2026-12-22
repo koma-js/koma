@@ -61,7 +61,7 @@ class CoinGameScene extends Scene {
       new Text2D("SCORE: 0", { font: "bold 20px sans-serif", color: "#ffffff" }),
     ).pos(20, 20);
     ui.add(
-      new Text2D("矢印キー / WASD で移動（クラス継承版）", {
+      new Text2D("矢印キー / WASD で移動・Space でデバッグ表示切替（クラス継承版）", {
         font: "14px sans-serif",
         color: "#a6adc8",
       }),
@@ -82,9 +82,18 @@ class CoinGameScene extends Scene {
 }
 
 // クラス継承形式の最小サンプルゲーム起動
-new Game({
+const game = new Game({
   width: 800,
   height: 600,
   clearColor: Color.fromHex("#1a1a2e"),
-}).start(new CoinGameScene());
+  debug: true,
+});
+
+const scene = new CoinGameScene();
+scene.onUpdate(() => {
+  if (input.isPressed(" ")) {
+    game.debug = !game.debug;
+  }
+});
+game.start(scene);
 
