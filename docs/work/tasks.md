@@ -53,8 +53,26 @@
 
 ---
 
-## 今後のフェーズ（MVP 後）
-- [ ] `packages/koma/src/modules/`（`TileMap`, `ParticleSystem`, `Tween` 等）とサブパス `exports`
+## `v0.1.1` パッチ改善（完了済み）
+- [x] `debug: true` / `game.debug` による視覚デバッグオーバーレイ（FPS・ノード数 HUD、`Collider2D` 枠、`Node2D` 原点十字）
+- [x] `Sprite` 画像ロード失敗時のエラーログ改善とサンプルゲームのデバッグ切替対応
+
+---
+
+## 現在のフェーズ：`v0.2.0` エラーハンドリング整備
+> 設計仕様は [error-handling.md](../error-handling.md) を参照してください。
+
+- [ ] `packages/koma/src/core/errors.ts` の実装（`KomaError`, `errorId` / `code` 定義テーブル、`warnOnce` 等）
+- [ ] 既存 `throw new Error` 箇所の `KomaError` 置き換え（`facades.ts`, `Node.ts`, `Color.ts`, `Canvas2DRenderer.ts`, `BrowserPlatform.ts`, `Game.ts`）
+- [ ] サイレント失敗箇所の警告追加（`WebAudio.ts`, `Node.ts` の `getNode`）
+- [ ] `Game` / `Loop` への `game.onError`（`Signal`）組み込みと `Sprite.ts` のエラー連携
+- [ ] エラーハンドリングのユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+
+---
+
+## 今後のフェーズ（`v0.3.0` 以降）
+- [ ] `packages/koma/src/modules/`（`TileMap`, `ParticleSystem`, `Tween` 等）とサブパス `exports`（`v0.3.0`）
+- [ ] `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装
 - [ ] `apps/docs-web/`（ドキュメント・API 仕様 Web サイト）の環境構築・構築
 - [ ] `packages/studio/`（Electron 製 GUI エンジン）の環境構築・構築
 
