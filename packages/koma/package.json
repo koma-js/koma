@@ -1,6 +1,6 @@
 {
   "name": "koma",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "初心者にも扱いやすい 2D ゲームフレームワーク",
   "type": "module",
   "main": "./dist/index.js",
@@ -10,6 +10,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./tween": {
+      "types": "./dist/modules/tween/index.d.ts",
+      "import": "./dist/tween.js"
+    },
+    "./particles": {
+      "types": "./dist/modules/particles/index.d.ts",
+      "import": "./dist/particles.js"
+    },
+    "./tilemap": {
+      "types": "./dist/modules/tilemap/index.d.ts",
+      "import": "./dist/tilemap.js"
     }
   },
   "files": [

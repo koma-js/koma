@@ -124,6 +124,14 @@ describe("backends/Canvas2DRenderer", () => {
     renderer.drawCircle(15, { x: 10, y: 20, angle: 0, scaleX: 1, scaleY: 1 }, { fillColor: "#ff0000" });
     expect(ctxMock.arc).toHaveBeenCalledWith(0, 0, 15, 0, Math.PI * 2);
     expect(ctxMock.fill).toHaveBeenCalled();
+
+    const imgMock = { width: 128, height: 128 };
+    renderer.drawSprite(
+      imgMock,
+      { x: 50, y: 60, angle: 0, scaleX: 1, scaleY: 1 },
+      { srcX: 32, srcY: 0, srcW: 32, srcH: 32, width: 32, height: 32, anchorX: 0, anchorY: 0 },
+    );
+    expect(ctxMock.drawImage).toHaveBeenCalledWith(imgMock, 32, 0, 32, 32, 0, 0, 32, 32);
   });
 });
 

@@ -18,6 +18,14 @@ export interface SpriteDrawOptions {
   alpha?: number;
   flipX?: boolean;
   flipY?: boolean;
+  /** ソース画像内の切り出し開始 X 座標（スプライトシート / タイルセット用） */
+  srcX?: number;
+  /** ソース画像内の切り出し開始 Y 座標 */
+  srcY?: number;
+  /** ソース画像内の切り出し幅 */
+  srcW?: number;
+  /** ソース画像内の切り出し高さ */
+  srcH?: number;
 }
 
 /** 図形描画の共通スタイル */

@@ -92,8 +92,8 @@ export class Canvas2DRenderer implements Renderer {
 
   drawSprite(image: unknown, transform: RenderTransform, options: SpriteDrawOptions = {}): void {
     const source = image as CanvasImageSource & { width?: number; height?: number };
-    const drawWidth = options.width ?? source.width ?? 0;
-    const drawHeight = options.height ?? source.height ?? 0;
+    const drawWidth = options.width ?? options.srcW ?? source.width ?? 0;
+    const drawHeight = options.height ?? options.srcH ?? source.height ?? 0;
     if (drawWidth <= 0 || drawHeight <= 0) return;
 
     const anchorX = options.anchorX ?? 0.5;
@@ -108,7 +108,28 @@ export class Canvas2DRenderer implements Renderer {
       this.ctx.globalAlpha *= options.alpha;
     }
 
-    this.ctx.drawImage(source, -drawWidth * anchorX, -drawHeight * anchorY, drawWidth, drawHeight);
+    const dx = -drawWidth * anchorX || 0;
+    const dy = -drawHeight * anchorY || 0;
+    if (
+      options.srcX !== undefined &&
+      options.srcY !== undefined &&
+      options.srcW !== undefined &&
+      options.srcH !== undefined
+    ) {
+      this.ctx.drawImage(
+        source,
+        options.srcX,
+        options.srcY,
+        options.srcW,
+        options.srcH,
+        dx,
+        dy,
+        drawWidth,
+        drawHeight,
+      );
+    } else {
+      this.ctx.drawImage(source, dx, dy, drawWidth, drawHeight);
+    }
     this.ctx.restore();
   }
 

@@ -5,9 +5,13 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   build: {
     lib: {
-      entry: resolve(import.meta.dirname, "src/index.ts"),
+      entry: {
+        index: resolve(import.meta.dirname, "src/index.ts"),
+        tween: resolve(import.meta.dirname, "src/modules/tween/index.ts"),
+        particles: resolve(import.meta.dirname, "src/modules/particles/index.ts"),
+        tilemap: resolve(import.meta.dirname, "src/modules/tilemap/index.ts"),
+      },
       formats: ["es"],
-      fileName: "index",
     },
     sourcemap: true,
     emptyOutDir: true,

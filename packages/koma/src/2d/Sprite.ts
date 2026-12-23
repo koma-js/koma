@@ -1,6 +1,5 @@
-import { KomaError } from "../core/errors.js";
-import { assets, reportActiveError } from "../core/facades.js";
 import type { Renderer } from "../core/Platform.js";
+import { ImageSourceResolver } from "./imageResolver.js";
 import { Node2D } from "./Node2D.js";
 
 export interface SpriteOptions {
@@ -31,8 +30,7 @@ export class Sprite extends Node2D {
   flipX: boolean;
   flipY: boolean;
 
-  private loadingStarted = false;
-  private loadedImage: unknown = undefined;
+  private readonly imageResolver = new ImageSourceResolver();
 
   constructor(source: string | unknown, options: SpriteOptions = {}) {
     super();
@@ -53,43 +51,8 @@ export class Sprite extends Node2D {
     return this;
   }
 
-  /** 画像リソースを解決する（未ロードなら非同期ロードを開始） */
-  private resolveImage(): unknown {
-    if (typeof this.source !== "string") {
-      return this.source;
-    }
-    if (this.loadedImage !== undefined) {
-      return this.loadedImage;
-    }
-    if (assets.has(this.source)) {
-      this.loadedImage = assets.get(this.source);
-      return this.loadedImage;
-    }
-    if (!this.loadingStarted) {
-      this.loadingStarted = true;
-      const targetPath = this.source;
-      void assets.loadImage(targetPath).then(
-        (img) => {
-          this.loadedImage = img;
-        },
-        (err) => {
-          const error =
-            err instanceof KomaError
-              ? err
-              : new KomaError(
-                  "ASSET_LOAD_FAILED",
-                  `スプライト画像の読み込みに失敗しました: "${targetPath}" (${err instanceof Error ? err.message : String(err)})`,
-                  { cause: err },
-                );
-          reportActiveError(error);
-        },
-      );
-    }
-    return undefined;
-  }
-
   protected override render(renderer: Renderer): void {
-    const image = this.resolveImage();
+    const image = this.imageResolver.resolve(this.source, "スプライト画像");
     if (image === undefined) return;
 
     renderer.drawSprite(image, this.getWorldTransform(), {
