@@ -1,3 +1,1 @@
-// TileMap モジュール（次タスクで実装）
-export {};
-
+export { TileMap, type TileCoord, type TileSetOptions } from "./TileMap.js";
