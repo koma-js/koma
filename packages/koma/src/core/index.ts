@@ -32,5 +32,15 @@ export type {
   TextDrawStyle,
 } from "./Platform.js";
 export { Scene, type SceneLifecycleHook } from "./Scene.js";
+export {
+  type DeserializeOptions,
+  type NodeCodec,
+  type NodeData,
+  NodeRegistry,
+  registerCoreCodecs,
+  SCENE_FORMAT_VERSION,
+  type SceneData,
+  SceneLoader,
+} from "./serialization.js";
 export { Signal, type SignalListener, type SignalOwner, type Unsubscribe } from "./Signal.js";
 

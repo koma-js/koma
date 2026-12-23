@@ -15,6 +15,8 @@ export const KOMA_ERRORS = {
   INVALID_NODE_OPERATION: "E1002",
   /** ゲームループ内の update / render 等で予期しない実行時例外が発生した場合 */
   RUNTIME_ERROR: "E1003",
+  /** シーン／ノードのシリアライズ・デシリアライズに失敗した場合 */
+  SERIALIZATION_ERROR: "E1004",
   /** 画像・音声ファイルの読み込み（通信エラーや 404 等）に失敗した場合 */
   ASSET_LOAD_FAILED: "E2001",
   /** AudioContext の取得または音声データのデコードに失敗した場合 */
