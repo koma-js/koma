@@ -1,3 +1,7 @@
-// ParticleSystem モジュール（次タスクで実装）
-export {};
-
+export {
+  ParticleSystem,
+  type NumberRange,
+  type ParticleEmitterOptions,
+  type ParticleShape,
+  type ParticleSpace,
+} from "./ParticleSystem.js";

@@ -77,7 +77,7 @@
 - [x] 共通基盤の整備（`SpriteDrawOptions` 切り出し、`Color.from`、非同期画像ロードヘルパー、`math/easing.ts`）
 - [x] サブパス `exports` とマルチエントリビルド設定（`vite.config.ts`, `package.json`）
 - [x] `Tween` モジュール（`koma/tween`）の実装・テスト
-- [ ] `ParticleSystem` モジュール（`koma/particles`）の実装・テスト
+- [x] `ParticleSystem` モジュール（`koma/particles`）の実装・テスト
 - [ ] `TileMap` モジュール（`koma/tilemap`）＋ `Canvas2DRenderer` 切り出し描画の実装・テスト
 - [ ] `typecheck` / `test` / `build` 通過確認・リリース準備
 
