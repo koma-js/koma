@@ -1,6 +1,6 @@
 {
   "name": "koma",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "初心者にも扱いやすい 2D ゲームフレームワーク",
   "type": "module",
   "main": "./dist/index.js",
