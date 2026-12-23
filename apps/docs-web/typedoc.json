@@ -1,0 +1,17 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "../../packages/koma/src/index.ts",
+    "../../packages/koma/src/modules/tween/index.ts",
+    "../../packages/koma/src/modules/particles/index.ts",
+    "../../packages/koma/src/modules/tilemap/index.ts"
+  ],
+  "tsconfig": "../../packages/koma/tsconfig.json",
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": "./docs/api",
+  "entryFileName": "index.md",
+  "readme": "none",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "cleanOutputDir": true
+}
