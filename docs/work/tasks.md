@@ -95,10 +95,10 @@
 ## 現在のフェーズ：`apps/docs-web/` 公式サイト・ドキュメント構築
 > 設計仕様は [docs-web-design.md](../docs-web-design.md) を参照してください。
 
-- [ ] `apps/docs-web/` への Docusaurus（TypeScript / React）環境構築
-- [ ] TypeDoc（`typedoc` + `typedoc-plugin-markdown`）による API リファレンス自動生成設定
-- [ ] トップページ・ガイド・エラーコード一覧（`E1001`〜`E4001`）・ダウンロード案内ページの作成
-- [ ] `docs-web` ビルド確認および CI ワークフロー更新
+- [x] `apps/docs-web/` への Docusaurus（TypeScript / React）環境構築
+- [x] TypeDoc（`typedoc` + `typedoc-plugin-markdown`）による API リファレンス自動生成設定
+- [x] トップページ・ガイド・エラーコード一覧（`E1001`〜`E4001`）・ダウンロード案内ページの作成
+- [x] `docs-web` ビルド確認および CI ワークフロー更新（`pnpm -r build` に統合済み）
 
 ---
 

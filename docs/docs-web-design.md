@@ -55,7 +55,30 @@ apps/docs-web/
 
 ---
 
-## 4. バージョニング・CI・デプロイ方針
-* **バージョン表記**: [versioning.md](./versioning.md) の通り、`docs-web` 自体はバージョニングせず、ナビバーやサイト上に「対応バージョン：`koma v0.4.0`」を表示して `main` 更新に合わせて随時更新する。
-* **CI 連携**: `.github/workflows/ci.yml` で `pnpm build`（または `docs-web` ビルド確認）が通ることを検証する。
-* **公開先**: GitHub Pages（`https://koma-js.github.io/koma/` 等）への自動デプロイを想定。
+## 4. バージョニング・更新タイミング・ビルド手順
+
+### 更新タイミング
+* **公開サイトへの反映（デプロイ）**: `docs-web` 自体はバージョニングせず、`main` ブランチへのマージに合わせて GitHub Pages 等へ随時更新・デプロイする（[versioning.md](./versioning.md) 参照）。
+* **API リファレンス（`docs/api/`）**: `packages/koma/src/` の JSDoc コメントからビルド時に自動生成されるため、手作業での更新は不要（`docs/api/` は Git 管理対象外）。
+* **ガイド・エラーコード一覧**: 新機能やエラーコードを追加・変更した PR と同時、またはリリース直後に追記・更新する。
+* **バージョン表記（`v0.4.0` 等）**: `koma` の新しいバージョンタグを出すタイミングで `docusaurus.config.ts` と `docs/guide/intro.md` 等の表記を更新する。
+
+### ビルド・ローカル確認コマンド
+ルートディレクトリから以下を実行する：
+
+```powershell
+# 1. API リファレンス（docs/api/）のみ生成
+pnpm --filter @koma/docs-web docs:api
+
+# 2. 本番用ビルド（TypeDoc 生成 + Docusaurus 静的ビルド → build/ に出力）
+pnpm --filter @koma/docs-web build
+
+# 3. ビルド済みサイトのローカルプレビュー（http://localhost:3000/koma/）
+pnpm --filter @koma/docs-web serve --port 3000
+
+# 4. 記事執筆用の開発サーバー（ホットリロード対応）
+pnpm --filter @koma/docs-web dev
+```
+
+### CI 連携
+* `.github/workflows/ci.yml` の `pnpm build`（全ワークスペースビルド）により、PR・`main` プッシュ時に `docs-web` のビルド検証も自動実行される。

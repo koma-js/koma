@@ -4,6 +4,9 @@ node_modules/
 
 # ビルド成果物
 dist/
+build/
+.docusaurus/
+apps/docs-web/docs/api/
 *.tsbuildinfo
 
 # テスト・キャッシュ

@@ -1,0 +1,30 @@
+{
+  "name": "@koma/docs-web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "docusaurus": "docusaurus",
+    "dev": "docusaurus start",
+    "build": "pnpm docs:api && docusaurus build",
+    "docs:api": "typedoc",
+    "serve": "docusaurus serve",
+    "typecheck": "tsc --noEmit",
+    "test": "node -e \"console.log('docs-web has no unit tests yet')\""
+  },
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "clsx": "^2.1.1",
+    "koma": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1"
+  }
+}
