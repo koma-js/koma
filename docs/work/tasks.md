@@ -75,7 +75,7 @@
 
 - [x] 拡張モジュールの機能洗い出し・設計（[modules-design.md](../modules-design.md)）
 - [x] 共通基盤の整備（`SpriteDrawOptions` 切り出し、`Color.from`、非同期画像ロードヘルパー、`math/easing.ts`）
-- [ ] サブパス `exports` とマルチエントリビルド設定（`vite.config.ts`, `package.json`）
+- [x] サブパス `exports` とマルチエントリビルド設定（`vite.config.ts`, `package.json`）
 - [ ] `Tween` モジュール（`koma/tween`）の実装・テスト
 - [ ] `ParticleSystem` モジュール（`koma/particles`）の実装・テスト
 - [ ] `TileMap` モジュール（`koma/tilemap`）＋ `Canvas2DRenderer` 切り出し描画の実装・テスト

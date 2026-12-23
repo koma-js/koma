@@ -10,6 +10,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./tween": {
+      "types": "./dist/modules/tween/index.d.ts",
+      "import": "./dist/tween.js"
+    },
+    "./particles": {
+      "types": "./dist/modules/particles/index.d.ts",
+      "import": "./dist/particles.js"
+    },
+    "./tilemap": {
+      "types": "./dist/modules/tilemap/index.d.ts",
+      "import": "./dist/tilemap.js"
     }
   },
   "files": [
