@@ -59,7 +59,7 @@
 
 ---
 
-## 現在のフェーズ：`v0.2.0` エラーハンドリング整備
+## `v0.2.0` エラーハンドリング整備（完了済み）
 > 設計仕様は [error-handling.md](../error-handling.md) を参照してください。
 
 - [x] `packages/koma/src/core/errors.ts` の実装（`KomaError`, `errorId` / `code` 定義テーブル、`warnOnce` 等）
@@ -70,8 +70,20 @@
 
 ---
 
-## 今後のフェーズ（`v0.3.0` 以降）
-- [ ] `packages/koma/src/modules/`（`TileMap`, `ParticleSystem`, `Tween` 等）とサブパス `exports`（`v0.3.0`）
+## 現在のフェーズ：`v0.3.0` 拡張モジュール実装
+> 設計仕様は [modules-design.md](../modules-design.md) を参照してください。
+
+- [x] 拡張モジュールの機能洗い出し・設計（[modules-design.md](../modules-design.md)）
+- [x] 共通基盤の整備（`SpriteDrawOptions` 切り出し、`Color.from`、非同期画像ロードヘルパー、`math/easing.ts`）
+- [ ] サブパス `exports` とマルチエントリビルド設定（`vite.config.ts`, `package.json`）
+- [ ] `Tween` モジュール（`koma/tween`）の実装・テスト
+- [ ] `ParticleSystem` モジュール（`koma/particles`）の実装・テスト
+- [ ] `TileMap` モジュール（`koma/tilemap`）＋ `Canvas2DRenderer` 切り出し描画の実装・テスト
+- [ ] `typecheck` / `test` / `build` 通過確認・リリース準備
+
+---
+
+## 今後のフェーズ（`v0.4.0` 以降）
 - [ ] `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装
 - [ ] `apps/docs-web/`（ドキュメント・API 仕様 Web サイト）の環境構築・構築
 - [ ] `packages/studio/`（Electron 製 GUI エンジン）の環境構築・構築

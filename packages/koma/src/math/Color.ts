@@ -26,6 +26,13 @@ export class Color {
   static readonly TRANSPARENT = new Color(0, 0, 0, 0);
 
   /**
+   * `Color` インスタンスまたは 16進カラーコード文字列を `Color` に変換する
+   */
+  static from(color: Color | string): Color {
+    return color instanceof Color ? color : Color.fromHex(color);
+  }
+
+  /**
    * 16進カラーコード（例: "#ff00aa", "#f0a", "#ff00aa80"）から Color を生成する
    */
   static fromHex(hex: string): Color {
@@ -35,9 +42,9 @@ export class Color {
     const normalized =
       clean.length === 3 || clean.length === 4
         ? clean
-            .split("")
-            .map((ch) => ch + ch)
-            .join("")
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
         : clean;
 
     if (normalized.length !== 6 && normalized.length !== 8) {

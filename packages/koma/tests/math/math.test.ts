@@ -3,6 +3,7 @@ import {
   clamp,
   Color,
   degToRad,
+  Easing,
   lerp,
   radToDeg,
   randomInt,
@@ -123,6 +124,21 @@ describe("math/Color", () => {
     const mixed = Color.BLACK.lerp(Color.WHITE, 0.5);
     expect(mixed.r).toBe(128);
     expect(mixed.withAlpha(0.5).a).toBe(0.5);
+
+    expect(Color.from(Color.RED)).toBe(Color.RED);
+    expect(Color.from("#00ff00").g).toBe(255);
+  });
+});
+
+describe("math/Easing", () => {
+  it("各イージング関数が境界値 t=0 / t=1 で期待通りの値を返す", () => {
+    expect(Easing.linear(0.5)).toBe(0.5);
+    for (const fn of Object.values(Easing)) {
+      expect(fn(0)).toBeCloseTo(0);
+      expect(fn(1)).toBeCloseTo(1);
+    }
+    expect(Easing.outQuad(0.5)).toBeGreaterThan(0.5);
+    expect(Easing.inQuad(0.5)).toBeLessThan(0.5);
   });
 });
 
