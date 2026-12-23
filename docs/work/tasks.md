@@ -83,7 +83,7 @@
 
 ---
 
-## 現在のフェーズ：`v0.4.0` データシリアライズ境界実装
+## `v0.4.0` データシリアライズ境界実装
 - [x] `KOMA_ERRORS` への `SERIALIZATION_ERROR` (`E1004`) 追加
 - [x] `packages/koma/src/core/serialization.ts` 実装（`SceneData`, `NodeData`, `NodeRegistry`, `SceneLoader` / `serializeScene` / `deserializeScene`）
 - [x] `packages/koma/src/2d/serialization2d.ts` 実装（`Node2D`, `Sprite`, `Shape2D`, `Text2D`, `Camera2D`, `UILayer`, `Collider2D` のコーデック）
@@ -92,7 +92,16 @@
 
 ---
 
+## 現在のフェーズ：`apps/docs-web/` 公式サイト・ドキュメント構築
+> 設計仕様は [docs-web-design.md](../docs-web-design.md) を参照してください。
+
+- [ ] `apps/docs-web/` への Docusaurus（TypeScript / React）環境構築
+- [ ] TypeDoc（`typedoc` + `typedoc-plugin-markdown`）による API リファレンス自動生成設定
+- [ ] トップページ・ガイド・エラーコード一覧（`E1001`〜`E4001`）・ダウンロード案内ページの作成
+- [ ] `docs-web` ビルド確認および CI ワークフロー更新
+
+---
+
 ## 今後のフェーズ（`v0.5.0` 以降）
-- [ ] `apps/docs-web/`（ドキュメント・API 仕様 Web サイト）の環境構築・構築
 - [ ] `packages/studio/`（Electron 製 GUI エンジン）の環境構築・構築
 
