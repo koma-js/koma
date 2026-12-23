@@ -70,7 +70,7 @@
 
 ---
 
-## 現在のフェーズ：`v0.3.0` 拡張モジュール実装
+## `v0.3.0` 拡張モジュール実装（完了済み）
 > 設計仕様は [modules-design.md](../modules-design.md) を参照してください。
 
 - [x] 拡張モジュールの機能洗い出し・設計（[modules-design.md](../modules-design.md)）
@@ -83,8 +83,16 @@
 
 ---
 
-## 今後のフェーズ（`v0.4.0` 以降）
-- [ ] `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装
+## 現在のフェーズ：`v0.4.0` データシリアライズ境界実装
+- [x] `KOMA_ERRORS` への `SERIALIZATION_ERROR` (`E1004`) 追加
+- [x] `packages/koma/src/core/serialization.ts` 実装（`SceneData`, `NodeData`, `NodeRegistry`, `SceneLoader` / `serializeScene` / `deserializeScene`）
+- [x] `packages/koma/src/2d/serialization2d.ts` 実装（`Node2D`, `Sprite`, `Shape2D`, `Text2D`, `Camera2D`, `UILayer`, `Collider2D` のコーデック）
+- [x] `packages/koma/src/index.ts` からの公開 API 整備
+- [x] シリアライズ／デシリアライズのユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+
+---
+
+## 今後のフェーズ（`v0.5.0` 以降）
 - [ ] `apps/docs-web/`（ドキュメント・API 仕様 Web サイト）の環境構築・構築
 - [ ] `packages/studio/`（Electron 製 GUI エンジン）の環境構築・構築
 

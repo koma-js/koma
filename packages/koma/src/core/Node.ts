@@ -86,6 +86,11 @@ export class Node implements SignalOwner {
     return this.tags.delete(tag);
   }
 
+  /** 付与されているタグ一覧を返す */
+  getTags(): string[] {
+    return [...this.tags];
+  }
+
   /**
    * Signal 等の解除関数を登録する（`destroy()` 時に自動で呼び出される）
    */
