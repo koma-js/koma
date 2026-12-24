@@ -117,7 +117,7 @@
 - [x] 2D 編集ビューポート（グリッド、パン／ズーム、クリック選択、ドラッグ移動）
 - [x] プレビュー再生機能（サンドボックス `<iframe>` + `esbuild` + `SceneLoader` `resolveScript` 連携）
 - [x] Web（HTML5）書き出し機能と動作確認
-- [ ] `typecheck` / `test` / `build` 通過確認・リリース準備
+- [x] `typecheck` / `test` / `build` 通過確認・リリース準備
 
 ---
 
