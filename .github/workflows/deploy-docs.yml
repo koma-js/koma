@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/docs-web/**"
       - "packages/koma/src/**"
+      - "changelogs/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
@@ -37,6 +38,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build koma
+        run: pnpm --filter koma build
 
       - name: Build docs-web
         run: pnpm --filter @koma/docs-web build
