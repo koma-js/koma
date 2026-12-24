@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect } from "react";
 import { BottomPanel } from "./components/BottomPanel.js";
+import { EditViewport } from "./components/EditViewport.js";
 import { HierarchyPanel } from "./components/HierarchyPanel.js";
 import { InspectorPanel } from "./components/InspectorPanel.js";
 import { Toolbar } from "./components/Toolbar.js";
@@ -53,28 +54,27 @@ export function App(): ReactNode {
       <div className="studio-workspace">
         <HierarchyPanel />
 
-        <main className="pane pane-center">
-          <div className="pane-header">
-            <span>
-              ビューポート ({config?.width ?? 800}x{config?.height ?? 600}) —{" "}
-              {mode === "play" ? "再生中" : "編集モード"}
-            </span>
-          </div>
-          <div
-            className="pane-body"
-            style={{
-              display: "grid",
-              placeItems: "center",
-              color: "var(--text-muted)",
-            }}
-          >
-            <div>
-              {mode === "play"
-                ? "プレビュー再生機能（iframe + esbuild）は次々タスクで実装されます。"
-                : "2D 編集ビューポート（グリッド・選択・ドラッグ移動）は次タスクで実装されます。"}
+        {mode === "edit" ? (
+          <EditViewport />
+        ) : (
+          <main className="pane pane-center">
+            <div className="pane-header">
+              <span>
+                ビューポート ({config?.width ?? 800}x{config?.height ?? 600}) — 再生中
+              </span>
             </div>
-          </div>
-        </main>
+            <div
+              className="pane-body"
+              style={{
+                display: "grid",
+                placeItems: "center",
+                color: "var(--text-muted)",
+              }}
+            >
+              <div>プレビュー再生機能（iframe + esbuild）は次タスクで実装されます。</div>
+            </div>
+          </main>
+        )}
 
         <InspectorPanel />
         <BottomPanel />
