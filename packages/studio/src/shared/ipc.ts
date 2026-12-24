@@ -29,6 +29,12 @@ export interface LoadedProject {
   files: ProjectFilesSnapshot;
 }
 
+/** Web（HTML5）書き出し結果サマリー */
+export interface WebExportResult {
+  outDir: string;
+  exportedFiles: string[];
+}
+
 /** IPC チャンネル名定義 */
 export const IPC_CHANNELS = {
   SELECT_DIRECTORY: "studio:select-directory",
@@ -44,6 +50,7 @@ export const IPC_CHANNELS = {
   WRITE_TEXT_FILE: "studio:write-text-file",
   RESOLVE_ASSET_DATA_URL: "studio:resolve-asset-data-url",
   BUNDLE_PREVIEW: "studio:bundle-preview",
+  EXPORT_WEB_BUILD: "studio:export-web-build",
 } as const;
 
 /** Preload 経由で Renderer へ公開する型付き Studio API */
@@ -62,5 +69,10 @@ export interface StudioBridgeApi {
   writeTextFile(projectDir: string, relativePath: string, content: string): Promise<void>;
   resolveAssetDataUrl(projectDir: string, relativePath: string): Promise<string | null>;
   bundlePreview(projectDir: string, sceneData: SceneData, debug: boolean): Promise<string>;
+  exportWebBuild(
+    projectDir: string,
+    outDir: string,
+    sceneData?: SceneData,
+  ): Promise<WebExportResult>;
 }
 

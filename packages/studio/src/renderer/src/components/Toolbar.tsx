@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
+import { toSceneData } from "../types/editor.js";
 
 export interface ToolbarProps {
   onSave: () => Promise<void>;
@@ -9,6 +10,8 @@ export interface ToolbarProps {
  * 上部ツールバー（再生制御・保存・デバッグ・書き出し）
  */
 export function Toolbar({ onSave }: ToolbarProps): ReactNode {
+  const projectDir = useStudioStore((s) => s.projectDir);
+  const rootNode = useStudioStore((s) => s.rootNode);
   const config = useStudioStore((s) => s.config);
   const isDirty = useStudioStore((s) => s.isDirty);
   const mode = useStudioStore((s) => s.mode);
@@ -19,6 +22,29 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
   const toggleDebug = useStudioStore((s) => s.toggleDebug);
   const closeProject = useStudioStore((s) => s.closeProject);
   const addLog = useStudioStore((s) => s.addLog);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportWeb = async (): Promise<void> => {
+    if (!projectDir || !rootNode || !window.studioApi) return;
+    setExporting(true);
+    try {
+      const outDir = await window.studioApi.selectDirectory("Web (HTML5) 書き出し先フォルダを選択");
+      if (!outDir) return;
+      const result = await window.studioApi.exportWebBuild(
+        projectDir,
+        outDir,
+        toSceneData(rootNode),
+      );
+      addLog(
+        "info",
+        `Web 書き出しが完了しました: ${result.outDir} (${result.exportedFiles.length} ファイル)`,
+      );
+    } catch (err) {
+      addLog("error", `Web 書き出しに失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <header className="studio-toolbar">
@@ -69,9 +95,10 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
         <button
           type="button"
           className="btn"
-          onClick={() => addLog("info", "Web 書き出し機能は後続タスクで実装されます。")}
+          disabled={exporting}
+          onClick={() => void handleExportWeb()}
         >
-          Web 書き出し
+          {exporting ? "書き出し中..." : "Web 書き出し"}
         </button>
       </div>
     </header>

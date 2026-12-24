@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
+import { cp, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import * as esbuild from "esbuild";
 import type { NodeData, SceneData } from "koma";
-import type { ProjectConfig } from "../shared/ipc.js";
+import type { ProjectConfig, WebExportResult } from "../shared/ipc.js";
 import { listProjectFiles, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
 
 /** Studio が参照できる `koma` パッケージのルートディレクトリを探索する */
@@ -53,6 +54,8 @@ export interface BundleRuntimeOptions {
   debug: boolean;
   /** true の場合、assets/ を Data URL マップとして埋め込む（iframe プレビュー用） */
   inlineAssets: boolean;
+  /** true の場合、出力 JS を minify する（Web 書き出し用） */
+  minify?: boolean;
 }
 
 /**
@@ -230,6 +233,7 @@ boot().catch((err) => {
     platform: "browser",
     target: ["es2022"],
     alias: resolveKomaAliases(),
+    minify: options.minify ?? false,
     sourcemap: false,
   });
 
@@ -262,6 +266,7 @@ export async function buildPreviewHtml(
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${project.config.name} - Preview</title>
     <style>
       html, body {
@@ -289,4 +294,80 @@ export async function buildPreviewHtml(
     <script>${safeJs}</script>
   </body>
 </html>`;
+}
+
+/**
+ * Web（HTML5）配布用ファイル一式（index.html + game.js + assets/）を指定フォルダへ書き出す
+ */
+export async function exportWebBuild(
+  projectDir: string,
+  outDir: string,
+  overrideSceneData?: SceneData,
+): Promise<WebExportResult> {
+  const project = await openProject(projectDir);
+  const sceneData = overrideSceneData ?? project.sceneData;
+  const targetDir = resolve(outDir);
+
+  await mkdir(targetDir, { recursive: true });
+
+  const bundledJs = await bundleGameScript({
+    projectDir,
+    config: project.config,
+    sceneData,
+    debug: false,
+    inlineAssets: false,
+    minify: true,
+  });
+
+  const html = `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${project.config.name}</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #0b0b12;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      canvas {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto !important;
+        height: auto !important;
+        object-fit: contain;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+    <script src="./game.js"></script>
+  </body>
+</html>
+`;
+
+  await writeFile(join(targetDir, "game.js"), bundledJs, "utf8");
+  await writeFile(join(targetDir, "index.html"), html, "utf8");
+
+  const exportedFiles = ["index.html", "game.js"];
+  const assetsSrcDir = join(projectDir, "assets");
+  if (existsSync(assetsSrcDir)) {
+    const files = await listProjectFiles(projectDir);
+    if (files.assets.length > 0) {
+      await cp(assetsSrcDir, join(targetDir, "assets"), { recursive: true });
+      exportedFiles.push(...files.assets);
+    }
+  }
+
+  return {
+    outDir: targetDir,
+    exportedFiles,
+  };
 }

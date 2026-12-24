@@ -1,9 +1,14 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createProject, createScriptFile } from "../src/main/projectService.js";
-import { buildPreviewHtml, collectScriptPaths } from "../src/main/runtimeBundler.js";
+import {
+  buildPreviewHtml,
+  collectScriptPaths,
+  exportWebBuild,
+} from "../src/main/runtimeBundler.js";
 
 describe("studio/runtimeBundler", () => {
   let workDir: string;
@@ -60,6 +65,38 @@ describe("studio/runtimeBundler", () => {
     await expect(
       buildPreviewHtml(project.projectDir, project.sceneData, false),
     ).rejects.toThrow(/Missing\.ts/);
+  });
+
+  it("exportWebBuild で index.html・game.js・assets が書き出される", async () => {
+    const project = await createProject(workDir, "web-export");
+    const outDir = join(workDir, "dist-web");
+
+    // スクリプトを作成しシーンに紐付け、assets/ にダミー画像を配置
+    await createScriptFile(project.projectDir, "Player");
+    project.sceneData.root.children = [
+      {
+        type: "Shape2D",
+        name: "Player",
+        script: "scripts/Player.ts",
+        props: { x: 100, y: 100 },
+      },
+    ];
+    await writeFile(join(project.projectDir, "assets", "hero.png"), "dummy-png", "utf-8");
+
+    const result = await exportWebBuild(project.projectDir, outDir, project.sceneData);
+
+    expect(result.outDir).toBe(outDir);
+    expect(existsSync(join(outDir, "index.html"))).toBe(true);
+    expect(existsSync(join(outDir, "game.js"))).toBe(true);
+    expect(existsSync(join(outDir, "assets", "hero.png"))).toBe(true);
+
+    const html = await readFile(join(outDir, "index.html"), "utf-8");
+    expect(html).toContain('<script src="./game.js"></script>');
+    expect(html).toContain('<canvas id="game-canvas"></canvas>');
+
+    const js = await readFile(join(outDir, "game.js"), "utf-8");
+    expect(js.length).toBeGreaterThan(0);
+    expect(js).toContain("scripts/Player.ts");
   });
 });
 

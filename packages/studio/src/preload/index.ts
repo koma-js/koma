@@ -31,6 +31,8 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.RESOLVE_ASSET_DATA_URL, projectDir, relativePath),
   bundlePreview: (projectDir: string, sceneData: SceneData, debug: boolean) =>
     ipcRenderer.invoke(IPC_CHANNELS.BUNDLE_PREVIEW, projectDir, sceneData, debug),
+  exportWebBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
+    ipcRenderer.invoke(IPC_CHANNELS.EXPORT_WEB_BUILD, projectDir, outDir, sceneData),
 };
 
 contextBridge.exposeInMainWorld("studioApi", studioApi);

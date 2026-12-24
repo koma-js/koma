@@ -14,7 +14,7 @@ import {
   saveScene,
   writeProjectTextFile,
 } from "./projectService.js";
-import { buildPreviewHtml } from "./runtimeBundler.js";
+import { buildPreviewHtml, exportWebBuild } from "./runtimeBundler.js";
 
 /**
  * Studio 用 IPC ハンドラ一式を登録する
@@ -113,6 +113,12 @@ export function registerIpcHandlers(): void {
     IPC_CHANNELS.BUNDLE_PREVIEW,
     async (_event, projectDir: string, sceneData: SceneData, debug: boolean) =>
       buildPreviewHtml(projectDir, sceneData, debug),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.EXPORT_WEB_BUILD,
+    async (_event, projectDir: string, outDir: string, sceneData?: SceneData) =>
+      exportWebBuild(projectDir, outDir, sceneData),
   );
 }
 
