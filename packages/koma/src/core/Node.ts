@@ -88,7 +88,7 @@ export class Node implements SignalOwner {
 
   /** 付与されているタグ一覧を返す */
   getTags(): string[] {
-    return [...this.tags];
+    return Array.from(this.tags);
   }
 
   /**

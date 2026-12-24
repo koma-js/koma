@@ -47,7 +47,7 @@ export class Signal<T extends (...args: never[]) => void = () => void> {
    */
   emit(...args: Parameters<T>): void {
     // 発火中に connect / unsubscribe が呼ばれても安全に走査できるようスナップショットを使う
-    const snapshot = [...this.listeners];
+    const snapshot = Array.from(this.listeners);
     for (const listener of snapshot) {
       if (this.listeners.has(listener)) {
         listener(...args);
