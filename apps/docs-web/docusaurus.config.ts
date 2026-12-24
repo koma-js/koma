@@ -87,6 +87,12 @@ const config: Config = {
           label: "エラー一覧",
         },
         {
+          type: "docSidebar",
+          sidebarId: "releasesSidebar",
+          position: "left",
+          label: "リリースノート",
+        },
+        {
           to: "/download",
           label: "ダウンロード",
           position: "left",
@@ -119,6 +125,7 @@ const config: Config = {
           title: "プロダクト",
           items: [
             { label: "koma Studio ダウンロード", to: "/download" },
+            { label: "リリースノート", to: "/docs/releases" },
             { label: "GitHub Releases", href: "https://github.com/koma-js/koma/releases" },
           ],
         },

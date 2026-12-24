@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
-    "dev": "docusaurus start",
-    "build": "pnpm docs:api && docusaurus build",
+    "dev": "pnpm docs:releases && docusaurus start",
+    "build": "pnpm docs:api && pnpm docs:releases && docusaurus build",
     "docs:api": "typedoc",
+    "docs:releases": "node scripts/sync-releases.mjs",
     "serve": "docusaurus serve",
     "typecheck": "tsc --noEmit",
     "test": "node -e \"console.log('docs-web has no unit tests yet')\""
