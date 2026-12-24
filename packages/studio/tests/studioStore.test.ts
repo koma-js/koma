@@ -1,0 +1,73 @@
+import { SCENE_FORMAT_VERSION } from "koma";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useStudioStore } from "../src/renderer/src/stores/useStudioStore.js";
+import { toSceneData } from "../src/renderer/src/types/editor.js";
+
+describe("studio/useStudioStore", () => {
+  beforeEach(() => {
+    useStudioStore.getState().closeProject();
+    useStudioStore.getState().clearLogs();
+  });
+
+  it("プロジェクト読み込み後にノード追加・複製・並び替え・削除・プロパティ更新ができる", () => {
+    const store = useStudioStore.getState();
+    store.setLoadedProject({
+      projectDir: "/tmp/demo",
+      config: {
+        formatVersion: 1,
+        name: "demo",
+        width: 800,
+        height: 600,
+        clearColor: "#1a1a2e",
+        entryScene: "scenes/main.scene.json",
+      },
+      scenePath: "scenes/main.scene.json",
+      sceneData: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: { type: "Scene", name: "MainScene", children: [] },
+      },
+      files: { scenes: ["scenes/main.scene.json"], scripts: [], assets: [] },
+    });
+
+    const rootId = useStudioStore.getState().rootNode!.editorId;
+
+    // ノード追加
+    const sprite = useStudioStore.getState().addNode(rootId, "Sprite");
+    expect(sprite).not.toBeNull();
+    expect(useStudioStore.getState().isDirty).toBe(true);
+    expect(useStudioStore.getState().rootNode?.children).toHaveLength(1);
+
+    // プロパティ・メタ更新
+    useStudioStore.getState().updateNodeMeta(sprite!.editorId, {
+      name: "Hero",
+      tags: ["player"],
+      script: "scripts/Player.ts",
+    });
+    useStudioStore.getState().updateNodeProps(sprite!.editorId, { x: 120, y: 240 });
+
+    // 複製
+    useStudioStore.getState().duplicateNode(sprite!.editorId);
+    expect(useStudioStore.getState().rootNode?.children).toHaveLength(2);
+    expect(useStudioStore.getState().rootNode?.children[1]?.name).toBe("Hero (Copy)");
+
+    // 並び替え
+    const copyId = useStudioStore.getState().rootNode!.children[1]!.editorId;
+    useStudioStore.getState().moveNodeOrder(copyId, "up");
+    expect(useStudioStore.getState().rootNode?.children[0]?.editorId).toBe(copyId);
+
+    // 保存用 SceneData へ変換（editorId などの編集用フィールドが混ざらないこと）
+    const sceneData = toSceneData(useStudioStore.getState().rootNode!);
+    expect(sceneData.formatVersion).toBe(SCENE_FORMAT_VERSION);
+    expect(sceneData.root.children?.[1]?.name).toBe("Hero");
+    expect(sceneData.root.children?.[1]?.script).toBe("scripts/Player.ts");
+    expect((sceneData.root.children?.[1] as unknown as Record<string, unknown>)["editorId"]).toBeUndefined();
+
+    // 削除（ルート自身は削除されない）
+    useStudioStore.getState().deleteNode(rootId);
+    expect(useStudioStore.getState().rootNode).not.toBeNull();
+
+    useStudioStore.getState().deleteNode(copyId);
+    expect(useStudioStore.getState().rootNode?.children).toHaveLength(1);
+  });
+});
+

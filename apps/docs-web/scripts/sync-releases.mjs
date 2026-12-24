@@ -27,23 +27,35 @@ function compareVersionsDesc(a, b) {
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-const entries = [];
-const seriesDirs = readdirSync(changelogsDir, { withFileTypes: true }).filter((d) =>
-  d.isDirectory(),
-);
+const entriesByPkg = new Map();
+const pkgDirs = readdirSync(changelogsDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .sort((a, b) => a.name.localeCompare(b.name));
 
-for (const dir of seriesDirs) {
-  const seriesPath = join(changelogsDir, dir.name);
-  const files = readdirSync(seriesPath).filter((f) => f.endsWith(".md"));
-  for (const file of files) {
-    const version = file.replace(/\.md$/, "");
-    const raw = readFileSync(join(seriesPath, file), "utf8");
-    const firstLine = raw.split(/\r?\n/)[0] ?? "";
-    entries.push({ version, raw, heading: firstLine.replace(/^#\s*/, "") });
+for (const pkgDir of pkgDirs) {
+  const pkg = pkgDir.name;
+  const pkgPath = join(changelogsDir, pkg);
+  const seriesDirs = readdirSync(pkgPath, { withFileTypes: true }).filter((d) =>
+    d.isDirectory(),
+  );
+  const pkgEntries = [];
+
+  for (const dir of seriesDirs) {
+    const seriesPath = join(pkgPath, dir.name);
+    const files = readdirSync(seriesPath).filter((f) => f.endsWith(".md"));
+    for (const file of files) {
+      const version = file.replace(/\.md$/, "");
+      const raw = readFileSync(join(seriesPath, file), "utf8");
+      const firstLine = raw.split(/\r?\n/)[0] ?? "";
+      pkgEntries.push({ pkg, version, raw, heading: firstLine.replace(/^#\s*/, "") });
+    }
+  }
+
+  pkgEntries.sort((a, b) => compareVersionsDesc(a.version, b.version));
+  if (pkgEntries.length > 0) {
+    entriesByPkg.set(pkg, pkgEntries);
   }
 }
-
-entries.sort((a, b) => compareVersionsDesc(a.version, b.version));
 
 // 一覧ページ（docs/releases/index.md）を生成
 const indexLines = [
@@ -54,24 +66,37 @@ const indexLines = [
   "",
   "# リリースノート一覧",
   "",
-  "各バージョンの変更内容・追加機能の一覧です。",
-  "",
-  ...entries.map((e) => `- [${e.heading || e.version}](./${e.version}.md)`),
+  "各パッケージ・バージョンの変更内容・追加機能の一覧です。",
   "",
 ];
+
+let totalCount = 0;
+for (const [pkg, pkgEntries] of entriesByPkg.entries()) {
+  const pkgOutDir = join(outDir, pkg);
+  mkdirSync(pkgOutDir, { recursive: true });
+
+  indexLines.push(`## ${pkg}`);
+  indexLines.push("");
+  for (const e of pkgEntries) {
+    indexLines.push(`- [${e.heading || e.version}](./${pkg}/${e.version}.md)`);
+  }
+  indexLines.push("");
+
+  // 各バージョンページを生成（新しいバージョンがサイドバーの上に来るよう position を設定）
+  pkgEntries.forEach((entry, index) => {
+    const frontmatter = [
+      "---",
+      `sidebar_position: ${index + 1}`,
+      `title: ${entry.version}`,
+      "---",
+      "",
+    ].join("\n");
+    writeFileSync(join(pkgOutDir, `${entry.version}.md`), `${frontmatter}${entry.raw}`, "utf8");
+    totalCount += 1;
+  });
+}
+
 writeFileSync(join(outDir, "index.md"), indexLines.join("\n"), "utf8");
 
-// 各バージョンページを生成（新しいバージョンがサイドバーの上に来るよう position を設定）
-entries.forEach((entry, index) => {
-  const frontmatter = [
-    "---",
-    `sidebar_position: ${index + 2}`,
-    `title: ${entry.version}`,
-    "---",
-    "",
-  ].join("\n");
-  writeFileSync(join(outDir, `${entry.version}.md`), `${frontmatter}${entry.raw}`, "utf8");
-});
-
-console.log(`[sync-releases] ${entries.length} 件のリリースノートを同期しました。`);
+console.log(`[sync-releases] ${totalCount} 件のリリースノートを同期しました。`);
 

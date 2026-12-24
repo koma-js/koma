@@ -1,0 +1,316 @@
+import type { ReactNode } from "react";
+import { useStudioStore } from "../stores/useStudioStore.js";
+import { findEditorNode } from "../types/editor.js";
+
+function numProp(props: Record<string, unknown>, key: string, fallback: number = 0): number {
+  const val = props[key];
+  return typeof val === "number" && Number.isFinite(val) ? val : fallback;
+}
+
+function strProp(props: Record<string, unknown>, key: string, fallback: string = ""): string {
+  const val = props[key];
+  return typeof val === "string" ? val : fallback;
+}
+
+function boolProp(props: Record<string, unknown>, key: string, fallback: boolean = true): boolean {
+  const val = props[key];
+  return typeof val === "boolean" ? val : fallback;
+}
+
+/**
+ * 右ペイン：選択中ノードのプロパティ編集インスペクタ
+ */
+export function InspectorPanel(): ReactNode {
+  const rootNode = useStudioStore((s) => s.rootNode);
+  const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
+  const files = useStudioStore((s) => s.files);
+  const updateNodeMeta = useStudioStore((s) => s.updateNodeMeta);
+  const updateNodeProps = useStudioStore((s) => s.updateNodeProps);
+
+  const node = findEditorNode(rootNode, selectedNodeId);
+
+  if (!node) {
+    return (
+      <aside className="pane pane-right">
+        <div className="pane-header">
+          <span>インスペクタ</span>
+        </div>
+        <div className="pane-body" style={{ color: "var(--text-muted)" }}>
+          ノードを選択してください。
+        </div>
+      </aside>
+    );
+  }
+
+  const is2D = node.type !== "Node" && node.type !== "Scene" && node.type !== "UILayer";
+  const shapeObj = (node.props["shape"] ?? {}) as Record<string, unknown>;
+
+  const renderNumberRow = (label: string, key: string, fallback: number = 0, step: number = 1) => (
+    <div className="inspector-row" key={key}>
+      <span className="inspector-label">{label}</span>
+      <input
+        type="number"
+        step={step}
+        className="input"
+        value={numProp(node.props, key, fallback)}
+        onChange={(e) => updateNodeProps(node.editorId, { [key]: Number(e.target.value) || 0 })}
+      />
+    </div>
+  );
+
+  return (
+    <aside className="pane pane-right">
+      <div className="pane-header">
+        <span>インスペクタ ({node.type})</span>
+      </div>
+      <div className="pane-body">
+        <div className="inspector-section">
+          <div className="inspector-section-title">基本情報</div>
+          <div className="inspector-row">
+            <span className="inspector-label">名前</span>
+            <input
+              className="input"
+              value={node.name}
+              onChange={(e) => updateNodeMeta(node.editorId, { name: e.target.value })}
+            />
+          </div>
+          <div className="inspector-row">
+            <span className="inspector-label">タグ</span>
+            <input
+              className="input"
+              placeholder="coin, enemy"
+              value={node.tags.join(", ")}
+              onChange={(e) =>
+                updateNodeMeta(node.editorId, {
+                  tags: e.target.value
+                    .split(",")
+                    .map((t) => t.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </div>
+          <div className="inspector-row">
+            <span className="inspector-label">スクリプト</span>
+            <select
+              className="select"
+              value={node.script ?? ""}
+              onChange={(e) =>
+                updateNodeMeta(node.editorId, { script: e.target.value || undefined })
+              }
+            >
+              <option value="">（なし）</option>
+              {files.scripts.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {is2D && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Transform (2D)</div>
+            {renderNumberRow("X", "x", 0)}
+            {renderNumberRow("Y", "y", 0)}
+            {renderNumberRow("Angle (度)", "angle", 0)}
+            {renderNumberRow("Scale X", "scaleX", 1, 0.1)}
+            {renderNumberRow("Scale Y", "scaleY", 1, 0.1)}
+            {renderNumberRow("zIndex", "zIndex", 0)}
+            <div className="inspector-row">
+              <span className="inspector-label">表示 (visible)</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "visible", true)}
+                onChange={(e) => updateNodeProps(node.editorId, { visible: e.target.checked })}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "Sprite" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Sprite</div>
+            <div className="inspector-row">
+              <span className="inspector-label">画像ソース</span>
+              <select
+                className="select"
+                value={strProp(node.props, "source")}
+                onChange={(e) => updateNodeProps(node.editorId, { source: e.target.value })}
+              >
+                <option value="">（未選択）</option>
+                {files.assets.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {renderNumberRow("Anchor X", "anchorX", 0.5, 0.1)}
+            {renderNumberRow("Anchor Y", "anchorY", 0.5, 0.1)}
+            {renderNumberRow("Alpha", "alpha", 1, 0.1)}
+          </div>
+        )}
+
+        {node.type === "Shape2D" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Shape2D</div>
+            <div className="inspector-row">
+              <span className="inspector-label">形状</span>
+              <select
+                className="select"
+                value={strProp(shapeObj, "kind", "rect")}
+                onChange={(e) => {
+                  const kind = e.target.value;
+                  updateNodeProps(node.editorId, {
+                    shape:
+                      kind === "circle"
+                        ? { kind: "circle", radius: 20 }
+                        : { kind: "rect", width: 40, height: 40, anchorX: 0.5, anchorY: 0.5 },
+                  });
+                }}
+              >
+                <option value="rect">矩形 (rect)</option>
+                <option value="circle">円 (circle)</option>
+              </select>
+            </div>
+            {shapeObj["kind"] === "circle" ? (
+              <div className="inspector-row">
+                <span className="inspector-label">半径</span>
+                <input
+                  type="number"
+                  className="input"
+                  value={numProp(shapeObj, "radius", 20)}
+                  onChange={(e) =>
+                    updateNodeProps(node.editorId, {
+                      shape: { kind: "circle", radius: Number(e.target.value) || 1 },
+                    })
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <div className="inspector-row">
+                  <span className="inspector-label">幅</span>
+                  <input
+                    type="number"
+                    className="input"
+                    value={numProp(shapeObj, "width", 40)}
+                    onChange={(e) =>
+                      updateNodeProps(node.editorId, {
+                        shape: { ...shapeObj, kind: "rect", width: Number(e.target.value) || 1 },
+                      })
+                    }
+                  />
+                </div>
+                <div className="inspector-row">
+                  <span className="inspector-label">高さ</span>
+                  <input
+                    type="number"
+                    className="input"
+                    value={numProp(shapeObj, "height", 40)}
+                    onChange={(e) =>
+                      updateNodeProps(node.editorId, {
+                        shape: { ...shapeObj, kind: "rect", height: Number(e.target.value) || 1 },
+                      })
+                    }
+                  />
+                </div>
+              </>
+            )}
+            <div className="inspector-row">
+              <span className="inspector-label">塗り色</span>
+              <input
+                className="input"
+                value={strProp(node.props, "fillColor", "#4cc9f0")}
+                onChange={(e) => updateNodeProps(node.editorId, { fillColor: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "Text2D" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Text2D</div>
+            <div className="inspector-row">
+              <span className="inspector-label">文字列</span>
+              <input
+                className="input"
+                value={strProp(node.props, "text")}
+                onChange={(e) => updateNodeProps(node.editorId, { text: e.target.value })}
+              />
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">フォント</span>
+              <input
+                className="input"
+                value={strProp(node.props, "font", "18px sans-serif")}
+                onChange={(e) => updateNodeProps(node.editorId, { font: e.target.value })}
+              />
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">文字色</span>
+              <input
+                className="input"
+                value={strProp(node.props, "color", "#ffffff")}
+                onChange={(e) => updateNodeProps(node.editorId, { color: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "Camera2D" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Camera2D</div>
+            {renderNumberRow("Zoom", "zoom", 1, 0.1)}
+            <div className="inspector-row">
+              <span className="inspector-label">有効 (active)</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "active", true)}
+                onChange={(e) => updateNodeProps(node.editorId, { active: e.target.checked })}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "Collider2D" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Collider2D</div>
+            <div className="inspector-row">
+              <span className="inspector-label">形状</span>
+              <select
+                className="select"
+                value={strProp(shapeObj, "kind", "rect")}
+                onChange={(e) => {
+                  const kind = e.target.value;
+                  updateNodeProps(node.editorId, {
+                    shape:
+                      kind === "circle"
+                        ? { kind: "circle", radius: 20 }
+                        : { kind: "rect", width: 40, height: 40 },
+                  });
+                }}
+              >
+                <option value="rect">矩形 (rect)</option>
+                <option value="circle">円 (circle)</option>
+              </select>
+            </div>
+            {renderNumberRow("Layer", "layer", 1)}
+            {renderNumberRow("Mask", "mask", 0xffffffff)}
+            <div className="inspector-row">
+              <span className="inspector-label">有効 (enabled)</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "enabled", true)}
+                onChange={(e) => updateNodeProps(node.editorId, { enabled: e.target.checked })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
+

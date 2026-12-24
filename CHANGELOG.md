@@ -2,11 +2,14 @@
 
 各バージョンの詳細な変更内容は `changelogs/` 配下のリリースノートを参照してください。
 
-## v0.x
-- [v0.4.1](./changelogs/v0/v0.4.1.md) (2026-12-24) — `Signal` 等の `Array.from` 修正と公式サイト（検索・ガイド・プレイグラウンド・リリースノート）拡充
-- [v0.4.0](./changelogs/v0/v0.4.0.md) (2026-12-23) — データシリアライズ境界（`SceneLoader` / `NodeRegistry`）の実装
-- [v0.3.0](./changelogs/v0/v0.3.0.md) (2026-12-23) — 拡張モジュール（`Tween` / `ParticleSystem` / `TileMap`）とサブパス `exports` を追加
-- [v0.2.0](./changelogs/v0/v0.2.0.md) (2026-12-23) — エラーハンドリング基盤（`KomaError` / `game.onError`）の整備
-- [v0.1.1](./changelogs/v0/v0.1.1.md) (2026-12-22) — 視覚デバッグオーバーレイ・エラーログ改善
-- [v0.1.0](./changelogs/v0/v0.1.0.md) (2026-12-22) — フレームワーク（`koma`）MVP リリース
+## `@koma/studio`
+- [studio@v0.1.0](./changelogs/studio/v0/v0.1.0.md) (2026-12-24) — `koma` Studio（Electron ビジュアルエディタ）Phase 1 MVP リリース
+
+## `koma`（v0.x）
+- [v0.4.1](./changelogs/koma/v0/v0.4.1.md) (2026-12-24) — `Signal` 等の `Array.from` 修正と公式サイト（検索・ガイド・プレイグラウンド・リリースノート）拡充
+- [v0.4.0](./changelogs/koma/v0/v0.4.0.md) (2026-12-23) — データシリアライズ境界（`SceneLoader` / `NodeRegistry`）の実装
+- [v0.3.0](./changelogs/koma/v0/v0.3.0.md) (2026-12-23) — 拡張モジュール（`Tween` / `ParticleSystem` / `TileMap`）とサブパス `exports` を追加
+- [v0.2.0](./changelogs/koma/v0/v0.2.0.md) (2026-12-23) — エラーハンドリング基盤（`KomaError` / `game.onError`）の整備
+- [v0.1.1](./changelogs/koma/v0/v0.1.1.md) (2026-12-22) — 視覚デバッグオーバーレイ・エラーログ改善
+- [v0.1.0](./changelogs/koma/v0/v0.1.0.md) (2026-12-22) — フレームワーク（`koma`）MVP リリース
 

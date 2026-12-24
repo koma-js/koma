@@ -1,0 +1,147 @@
+import { type ReactNode, useState } from "react";
+import { useStudioStore } from "../stores/useStudioStore.js";
+
+/**
+ * 下部ペイン：アセット一覧 / コンソールログ タブパネル
+ */
+export function BottomPanel(): ReactNode {
+  const projectDir = useStudioStore((s) => s.projectDir);
+  const files = useStudioStore((s) => s.files);
+  const logs = useStudioStore((s) => s.logs);
+  const setFiles = useStudioStore((s) => s.setFiles);
+  const addLog = useStudioStore((s) => s.addLog);
+  const clearLogs = useStudioStore((s) => s.clearLogs);
+
+  const [tab, setTab] = useState<"assets" | "console">("assets");
+  const [scriptName, setScriptName] = useState("Player");
+
+  const handleImportAsset = async (): Promise<void> => {
+    if (!projectDir || !window.studioApi) return;
+    try {
+      const added = await window.studioApi.importAsset(projectDir);
+      if (!added) return;
+      const nextFiles = await window.studioApi.listProjectFiles(projectDir);
+      setFiles(nextFiles);
+      addLog("info", `アセットを追加しました: ${added}`);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCreateScript = async (): Promise<void> => {
+    if (!projectDir || !window.studioApi || !scriptName.trim()) return;
+    try {
+      const added = await window.studioApi.createScript(projectDir, scriptName);
+      const nextFiles = await window.studioApi.listProjectFiles(projectDir);
+      setFiles(nextFiles);
+      addLog("info", `スクリプトを作成しました: ${added}`);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <section className="pane pane-bottom">
+      <div className="pane-header">
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button
+            type="button"
+            className={`btn ${tab === "assets" ? "btn-primary" : ""}`}
+            onClick={() => setTab("assets")}
+          >
+            アセット / スクリプト
+          </button>
+          <button
+            type="button"
+            className={`btn ${tab === "console" ? "btn-primary" : ""}`}
+            onClick={() => setTab("console")}
+          >
+            コンソール ({logs.length})
+          </button>
+        </div>
+
+        {tab === "assets" ? (
+          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+            <input
+              className="input"
+              style={{ width: "120px" }}
+              value={scriptName}
+              onChange={(e) => setScriptName(e.target.value)}
+              placeholder="Player"
+            />
+            <button type="button" className="btn" onClick={() => void handleCreateScript()}>
+              + スクリプト作成
+            </button>
+            <button type="button" className="btn" onClick={() => void handleImportAsset()}>
+              + アセット追加
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn" onClick={clearLogs}>
+            クリア
+          </button>
+        )}
+      </div>
+
+      <div className="pane-body">
+        {tab === "assets" ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+            <div>
+              <div className="inspector-section-title">Scenes</div>
+              {files.scenes.map((f) => (
+                <div key={f} style={{ padding: "2px 0" }}>
+                  {f}
+                </div>
+              ))}
+            </div>
+            <div>
+              <div className="inspector-section-title">Scripts</div>
+              {files.scripts.length === 0 ? (
+                <div style={{ color: "var(--text-muted)" }}>（なし）</div>
+              ) : (
+                files.scripts.map((f) => (
+                  <div key={f} style={{ padding: "2px 0" }}>
+                    {f}
+                  </div>
+                ))
+              )}
+            </div>
+            <div>
+              <div className="inspector-section-title">Assets</div>
+              {files.assets.length === 0 ? (
+                <div style={{ color: "var(--text-muted)" }}>（なし）</div>
+              ) : (
+                files.assets.map((f) => (
+                  <div key={f} style={{ padding: "2px 0" }}>
+                    {f}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : logs.length === 0 ? (
+          <div style={{ color: "var(--text-muted)" }}>ログはありません。</div>
+        ) : (
+          logs.map((entry) => (
+            <div
+              key={entry.id}
+              style={{
+                fontFamily: "monospace",
+                padding: "2px 0",
+                color:
+                  entry.level === "error"
+                    ? "var(--danger)"
+                    : entry.level === "warn"
+                      ? "var(--warning)"
+                      : "var(--text-main)",
+              }}
+            >
+              [{entry.timestamp}] [{entry.level.toUpperCase()}] {entry.message}
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
