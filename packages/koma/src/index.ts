@@ -20,7 +20,7 @@ setDefaultPlatformFactory((width, height, canvas) => {
 });
 
 /** koma.js バージョン */
-export const KOMA_VERSION = "0.4.0";
+export const KOMA_VERSION = "0.4.1";
 
 /** コアおよび 2D 標準ノードが登録済みの `NodeRegistry` を生成する */
 export function createDefaultNodeRegistry(): NodeRegistry {

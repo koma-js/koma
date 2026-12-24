@@ -3,6 +3,7 @@
 各バージョンの詳細な変更内容は `changelogs/` 配下のリリースノートを参照してください。
 
 ## v0.x
+- [v0.4.1](./changelogs/v0/v0.4.1.md) (2026-12-24) — `Signal` 等の `Array.from` 修正と公式サイト（検索・ガイド・プレイグラウンド・リリースノート）拡充
 - [v0.4.0](./changelogs/v0/v0.4.0.md) (2026-12-23) — データシリアライズ境界（`SceneLoader` / `NodeRegistry`）の実装
 - [v0.3.0](./changelogs/v0/v0.3.0.md) (2026-12-23) — 拡張モジュール（`Tween` / `ParticleSystem` / `TileMap`）とサブパス `exports` を追加
 - [v0.2.0](./changelogs/v0/v0.2.0.md) (2026-12-23) — エラーハンドリング基盤（`KomaError` / `game.onError`）の整備
