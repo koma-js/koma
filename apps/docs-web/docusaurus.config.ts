@@ -70,6 +70,11 @@ const config: Config = {
           label: "ガイド",
         },
         {
+          to: "/playground",
+          label: "プレイグラウンド",
+          position: "left",
+        },
+        {
           type: "docSidebar",
           sidebarId: "apiSidebar",
           position: "left",
@@ -105,6 +110,7 @@ const config: Config = {
           title: "ドキュメント",
           items: [
             { label: "はじめに", to: "/docs/guide/intro" },
+            { label: "プレイグラウンド", to: "/playground" },
             { label: "API リファレンス", to: "/docs/api" },
             { label: "エラーコード一覧", to: "/docs/errors" },
           ],
