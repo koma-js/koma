@@ -1,6 +1,7 @@
 {
   "name": "koma",
   "version": "0.4.1",
+  "license": "MIT",
   "description": "初心者にも扱いやすい 2D ゲームフレームワーク",
   "type": "module",
   "main": "./dist/index.js",
