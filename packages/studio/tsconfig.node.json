@@ -13,6 +13,7 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
-    "tests/projectService.test.ts"
+    "tests/projectService.test.ts",
+    "tests/runtimeBundler.test.ts"
   ]
 }

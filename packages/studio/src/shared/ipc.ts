@@ -43,6 +43,7 @@ export const IPC_CHANNELS = {
   READ_TEXT_FILE: "studio:read-text-file",
   WRITE_TEXT_FILE: "studio:write-text-file",
   RESOLVE_ASSET_DATA_URL: "studio:resolve-asset-data-url",
+  BUNDLE_PREVIEW: "studio:bundle-preview",
 } as const;
 
 /** Preload 経由で Renderer へ公開する型付き Studio API */
@@ -60,5 +61,6 @@ export interface StudioBridgeApi {
   readTextFile(projectDir: string, relativePath: string): Promise<string>;
   writeTextFile(projectDir: string, relativePath: string, content: string): Promise<void>;
   resolveAssetDataUrl(projectDir: string, relativePath: string): Promise<string | null>;
+  bundlePreview(projectDir: string, sceneData: SceneData, debug: boolean): Promise<string>;
 }
 

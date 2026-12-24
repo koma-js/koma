@@ -115,7 +115,7 @@
 - [x] Main / Preload プロセスと型付き IPC（プロジェクト新規作成／開く／保存、アセット・スクリプト管理）
 - [x] 4ペイン UI・Zustand ストア（ツールバー、シーン階層、インスペクタ、アセット／コンソール）
 - [x] 2D 編集ビューポート（グリッド、パン／ズーム、クリック選択、ドラッグ移動）
-- [ ] プレビュー再生機能（サンドボックス `<iframe>` + `esbuild` + `SceneLoader` `resolveScript` 連携）
+- [x] プレビュー再生機能（サンドボックス `<iframe>` + `esbuild` + `SceneLoader` `resolveScript` 連携）
 - [ ] Web（HTML5）書き出し機能と動作確認
 - [ ] `typecheck` / `test` / `build` 通過確認・リリース準備
 

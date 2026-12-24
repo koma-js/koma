@@ -3,6 +3,7 @@ import { BottomPanel } from "./components/BottomPanel.js";
 import { EditViewport } from "./components/EditViewport.js";
 import { HierarchyPanel } from "./components/HierarchyPanel.js";
 import { InspectorPanel } from "./components/InspectorPanel.js";
+import { PlayViewport } from "./components/PlayViewport.js";
 import { Toolbar } from "./components/Toolbar.js";
 import { WelcomeScreen } from "./components/WelcomeScreen.js";
 import { useStudioStore } from "./stores/useStudioStore.js";
@@ -15,7 +16,6 @@ export function App(): ReactNode {
   const projectDir = useStudioStore((s) => s.projectDir);
   const scenePath = useStudioStore((s) => s.scenePath);
   const rootNode = useStudioStore((s) => s.rootNode);
-  const config = useStudioStore((s) => s.config);
   const mode = useStudioStore((s) => s.mode);
   const markSaved = useStudioStore((s) => s.markSaved);
   const addLog = useStudioStore((s) => s.addLog);
@@ -54,27 +54,7 @@ export function App(): ReactNode {
       <div className="studio-workspace">
         <HierarchyPanel />
 
-        {mode === "edit" ? (
-          <EditViewport />
-        ) : (
-          <main className="pane pane-center">
-            <div className="pane-header">
-              <span>
-                ビューポート ({config?.width ?? 800}x{config?.height ?? 600}) — 再生中
-              </span>
-            </div>
-            <div
-              className="pane-body"
-              style={{
-                display: "grid",
-                placeItems: "center",
-                color: "var(--text-muted)",
-              }}
-            >
-              <div>プレビュー再生機能（iframe + esbuild）は次タスクで実装されます。</div>
-            </div>
-          </main>
-        )}
+        {mode === "edit" ? <EditViewport /> : <PlayViewport />}
 
         <InspectorPanel />
         <BottomPanel />
