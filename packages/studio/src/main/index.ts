@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { app, BrowserWindow } from "electron";
+import { registerIpcHandlers } from "./ipcHandlers.js";
 
 // 起動確認用の最小メインプロセス（IPC 実装は次タスクで追加）
 function createWindow(): void {
@@ -23,6 +24,7 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  registerIpcHandlers();
   createWindow();
 
   app.on("activate", () => {

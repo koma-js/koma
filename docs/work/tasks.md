@@ -112,7 +112,7 @@
 
 - [x] `koma` Studio 詳細設計（[studio-design.md](../studio-design.md)）
 - [x] `packages/studio/` 環境構築（`electron-vite` + React + TypeScript + Zustand + `esbuild`）
-- [ ] Main / Preload プロセスと型付き IPC（プロジェクト新規作成／開く／保存、アセット・スクリプト管理）
+- [x] Main / Preload プロセスと型付き IPC（プロジェクト新規作成／開く／保存、アセット・スクリプト管理）
 - [ ] 4ペイン UI・Zustand ストア（ツールバー、シーン階層、インスペクタ、アセット／コンソール）
 - [ ] 2D 編集ビューポート（グリッド、パン／ズーム、クリック選択、ドラッグ移動）
 - [ ] プレビュー再生機能（サンドボックス `<iframe>` + `esbuild` + `SceneLoader` `resolveScript` 連携）

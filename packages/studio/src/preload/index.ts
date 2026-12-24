@@ -1,13 +1,34 @@
-import { contextBridge } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
+import type { SceneData } from "koma";
+import { IPC_CHANNELS, type ProjectConfig, type StudioBridgeApi } from "../shared/ipc.js";
 
-// 環境構築確認用の最小 Preload ブリッジ（本実装は次タスクで追加）
-export interface StudioBridgeApi {
-  ping(): string;
-}
-
+// contextBridge 経由でレンダラーへ型付き IPC API を公開する
 const studioApi: StudioBridgeApi = {
   ping: () => "pong",
+  selectDirectory: (title?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SELECT_DIRECTORY, title),
+  createProject: (parentDir: string, projectName: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CREATE_PROJECT, parentDir, projectName),
+  openProject: (projectDir: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.OPEN_PROJECT, projectDir),
+  saveProjectConfig: (projectDir: string, config: ProjectConfig) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SAVE_PROJECT_CONFIG, projectDir, config),
+  loadScene: (projectDir: string, relativePath: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.LOAD_SCENE, projectDir, relativePath),
+  saveScene: (projectDir: string, relativePath: string, sceneData: SceneData) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SAVE_SCENE, projectDir, relativePath, sceneData),
+  listProjectFiles: (projectDir: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.LIST_PROJECT_FILES, projectDir),
+  importAsset: (projectDir: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.IMPORT_ASSET, projectDir),
+  createScript: (projectDir: string, className: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CREATE_SCRIPT, projectDir, className),
+  readTextFile: (projectDir: string, relativePath: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.READ_TEXT_FILE, projectDir, relativePath),
+  writeTextFile: (projectDir: string, relativePath: string, content: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.WRITE_TEXT_FILE, projectDir, relativePath, content),
+  resolveAssetDataUrl: (projectDir: string, relativePath: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RESOLVE_ASSET_DATA_URL, projectDir, relativePath),
 };
 
 contextBridge.exposeInMainWorld("studioApi", studioApi);
-

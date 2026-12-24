@@ -10,7 +10,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node -e \"console.log('studio has no unit tests yet')\""
+    "test": "vitest run"
   },
   "dependencies": {
     "esbuild": "^0.25.0",
@@ -26,7 +26,8 @@
     "@vitejs/plugin-react": "^5.0.0",
     "electron": "^35.0.0",
     "electron-vite": "^3.1.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
   }
 }
-

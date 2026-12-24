@@ -1,0 +1,64 @@
+import type { SceneData } from "koma";
+
+/** `koma.project.json` の現行フォーマットバージョン */
+export const PROJECT_FORMAT_VERSION = 1 as const;
+
+/** `koma.project.json` の設定データ */
+export interface ProjectConfig {
+  formatVersion: number;
+  name: string;
+  width: number;
+  height: number;
+  clearColor: string;
+  entryScene: string;
+}
+
+/** プロジェクト内のファイル一覧スナップショット（プロジェクトルートからの相対パス） */
+export interface ProjectFilesSnapshot {
+  scenes: string[];
+  scripts: string[];
+  assets: string[];
+}
+
+/** 読み込み済みプロジェクト一式 */
+export interface LoadedProject {
+  projectDir: string;
+  config: ProjectConfig;
+  scenePath: string;
+  sceneData: SceneData;
+  files: ProjectFilesSnapshot;
+}
+
+/** IPC チャンネル名定義 */
+export const IPC_CHANNELS = {
+  SELECT_DIRECTORY: "studio:select-directory",
+  CREATE_PROJECT: "studio:create-project",
+  OPEN_PROJECT: "studio:open-project",
+  SAVE_PROJECT_CONFIG: "studio:save-project-config",
+  LOAD_SCENE: "studio:load-scene",
+  SAVE_SCENE: "studio:save-scene",
+  LIST_PROJECT_FILES: "studio:list-project-files",
+  IMPORT_ASSET: "studio:import-asset",
+  CREATE_SCRIPT: "studio:create-script",
+  READ_TEXT_FILE: "studio:read-text-file",
+  WRITE_TEXT_FILE: "studio:write-text-file",
+  RESOLVE_ASSET_DATA_URL: "studio:resolve-asset-data-url",
+} as const;
+
+/** Preload 経由で Renderer へ公開する型付き Studio API */
+export interface StudioBridgeApi {
+  ping(): string;
+  selectDirectory(title?: string): Promise<string | null>;
+  createProject(parentDir: string, projectName: string): Promise<LoadedProject>;
+  openProject(projectDir: string): Promise<LoadedProject>;
+  saveProjectConfig(projectDir: string, config: ProjectConfig): Promise<void>;
+  loadScene(projectDir: string, relativePath: string): Promise<SceneData>;
+  saveScene(projectDir: string, relativePath: string, sceneData: SceneData): Promise<void>;
+  listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;
+  importAsset(projectDir: string): Promise<string | null>;
+  createScript(projectDir: string, className: string): Promise<string>;
+  readTextFile(projectDir: string, relativePath: string): Promise<string>;
+  writeTextFile(projectDir: string, relativePath: string, content: string): Promise<void>;
+  resolveAssetDataUrl(projectDir: string, relativePath: string): Promise<string | null>;
+}
+

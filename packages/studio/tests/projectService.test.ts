@@ -1,0 +1,75 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  createProject,
+  createScriptFile,
+  importAssetFile,
+  listProjectFiles,
+  openProject,
+  readProjectTextFile,
+  resolveAssetDataUrl,
+  resolveSafeProjectPath,
+  saveScene,
+} from "../src/main/projectService.js";
+
+describe("studio/projectService", () => {
+  let workDir: string;
+
+  beforeEach(async () => {
+    workDir = await mkdtemp(join(tmpdir(), "koma-studio-test-"));
+  });
+
+  afterEach(async () => {
+    await rm(workDir, { recursive: true, force: true });
+  });
+
+  it("新規プロジェクトを作成し、openProject で再読み込みできる", async () => {
+    const created = await createProject(workDir, "my-game");
+    expect(created.config.name).toBe("my-game");
+    expect(created.config.formatVersion).toBe(1);
+    expect(created.sceneData.root.type).toBe("Scene");
+    expect(created.files.scenes).toEqual(["scenes/main.scene.json"]);
+
+    const reopened = await openProject(created.projectDir);
+    expect(reopened.config).toEqual(created.config);
+    expect(reopened.sceneData).toEqual(created.sceneData);
+  });
+
+  it("シーン保存・スクリプト生成・アセット取り込みが正しく動作する", async () => {
+    const project = await createProject(workDir, "demo");
+
+    // シーン保存
+    project.sceneData.root.name = "UpdatedScene";
+    await saveScene(project.projectDir, project.scenePath, project.sceneData);
+    const reloaded = await openProject(project.projectDir);
+    expect(reloaded.sceneData.root.name).toBe("UpdatedScene");
+
+    // スクリプト生成
+    const scriptRel = await createScriptFile(project.projectDir, "Player");
+    expect(scriptRel).toBe("scripts/Player.ts");
+    const scriptContent = await readProjectTextFile(project.projectDir, scriptRel);
+    expect(scriptContent).toContain("export default class Player extends Node2D");
+
+    // アセット取り込みと Data URL 変換
+    const srcImg = join(workDir, "hero.png");
+    await writeFile(srcImg, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const assetRel = await importAssetFile(project.projectDir, srcImg);
+    expect(assetRel).toBe("assets/hero.png");
+
+    const dataUrl = await resolveAssetDataUrl(project.projectDir, assetRel);
+    expect(dataUrl?.startsWith("data:image/png;base64,")).toBe(true);
+
+    const files = await listProjectFiles(project.projectDir);
+    expect(files.scripts).toEqual(["scripts/Player.ts"]);
+    expect(files.assets).toEqual(["assets/hero.png"]);
+  });
+
+  it("パストラバーサルや不正なクラス名を拒否する", async () => {
+    const project = await createProject(workDir, "safe");
+    expect(() => resolveSafeProjectPath(project.projectDir, "../outside.txt")).toThrow();
+    await expect(createScriptFile(project.projectDir, "123Invalid")).rejects.toThrow();
+  });
+});
+
