@@ -1,15 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true,
-    "types": ["node"]
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./out/tsc/node",
+    "types": [
+      "node"
+    ]
   },
   "include": [
     "electron.vite.config.ts",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
-    "tests/**/*"
+    "tests/projectService.test.ts"
   ]
 }
-
