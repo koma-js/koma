@@ -23,6 +23,20 @@ const config: Config = {
     locales: ["ja"],
   },
 
+  themes: [
+    [
+      "@easyops-cn/docusaurus-search-local",
+      {
+        hashed: true,
+        language: ["en", "ja"],
+        indexBlog: false,
+        docsRouteBasePath: "/docs",
+        highlightSearchTermsOnTargetPage: true,
+        explicitSearchResultPath: true,
+      },
+    ],
+  ],
+
   presets: [
     [
       "classic",
@@ -56,6 +70,11 @@ const config: Config = {
           label: "ガイド",
         },
         {
+          to: "/playground",
+          label: "プレイグラウンド",
+          position: "left",
+        },
+        {
           type: "docSidebar",
           sidebarId: "apiSidebar",
           position: "left",
@@ -68,13 +87,19 @@ const config: Config = {
           label: "エラー一覧",
         },
         {
+          type: "docSidebar",
+          sidebarId: "releasesSidebar",
+          position: "left",
+          label: "リリースノート",
+        },
+        {
           to: "/download",
           label: "ダウンロード",
           position: "left",
         },
         {
           href: "https://github.com/koma-js/koma/releases",
-          label: "v0.4.0",
+          label: "v0.4.1",
           position: "right",
         },
         {
@@ -91,6 +116,7 @@ const config: Config = {
           title: "ドキュメント",
           items: [
             { label: "はじめに", to: "/docs/guide/intro" },
+            { label: "プレイグラウンド", to: "/playground" },
             { label: "API リファレンス", to: "/docs/api" },
             { label: "エラーコード一覧", to: "/docs/errors" },
           ],
@@ -99,6 +125,7 @@ const config: Config = {
           title: "プロダクト",
           items: [
             { label: "koma Studio ダウンロード", to: "/download" },
+            { label: "リリースノート", to: "/docs/releases" },
             { label: "GitHub Releases", href: "https://github.com/koma-js/koma/releases" },
           ],
         },

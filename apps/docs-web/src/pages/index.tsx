@@ -65,6 +65,13 @@ export default function Home(): ReactNode {
             <Link
               className="button button--outline button--lg"
               style={{ color: "#ffffff", borderColor: "rgba(255, 255, 255, 0.4)" }}
+              to="/playground"
+            >
+              プレイグラウンドで試す
+            </Link>
+            <Link
+              className="button button--outline button--lg"
+              style={{ color: "#ffffff", borderColor: "rgba(255, 255, 255, 0.4)" }}
               to="/download"
             >
               koma Studio ダウンロード

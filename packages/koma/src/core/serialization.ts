@@ -65,7 +65,7 @@ export class NodeRegistry {
 
   /** 登録されている全 type 名を返す */
   listTypes(): string[] {
-    return [...this.codecs.keys()];
+    return Array.from(this.codecs.keys());
   }
 
   /** 登録内容を複製した新しいレジストリを返す */
