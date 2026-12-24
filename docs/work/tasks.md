@@ -92,7 +92,7 @@
 
 ---
 
-## 現在のフェーズ：`apps/docs-web/` 公式サイト・ドキュメント構築
+## `apps/docs-web/` 公式サイト・ドキュメント構築（完了済み）
 > 設計仕様は [docs-web-design.md](../docs-web-design.md) を参照してください。
 
 - [x] `apps/docs-web/` への Docusaurus（TypeScript / React）環境構築
@@ -107,6 +107,21 @@
 
 ---
 
-## 今後のフェーズ（`v0.5.0` 以降）
-- [ ] `packages/studio/`（Electron 製 GUI エンジン）の環境構築・構築
+## 現在のフェーズ：`packages/studio/`（`koma` Studio）Phase 1 MVP 実装
+> 設計仕様は [studio-design.md](../studio-design.md) を参照してください。
+
+- [x] `koma` Studio 詳細設計（[studio-design.md](../studio-design.md)）
+- [ ] `packages/studio/` 環境構築（`electron-vite` + React + TypeScript + Zustand + `esbuild`）
+- [ ] Main / Preload プロセスと型付き IPC（プロジェクト新規作成／開く／保存、アセット・スクリプト管理）
+- [ ] 4ペイン UI・Zustand ストア（ツールバー、シーン階層、インスペクタ、アセット／コンソール）
+- [ ] 2D 編集ビューポート（グリッド、パン／ズーム、クリック選択、ドラッグ移動）
+- [ ] プレビュー再生機能（サンドボックス `<iframe>` + `esbuild` + `SceneLoader` `resolveScript` 連携）
+- [ ] Web（HTML5）書き出し機能と動作確認
+- [ ] `typecheck` / `test` / `build` 通過確認・リリース準備
+
+---
+
+## 今後のフェーズ（Studio Phase 2 以降）
+- [ ] Studio Phase 2（内蔵 Monaco Editor、Undo / Redo、回転・拡大ギズモ、File Watcher 外部エディタ連携）
+- [ ] Studio Phase 3（デスクトップアプリ `.exe` / `.app` 書き出し、マルチシーン切替支援）
 

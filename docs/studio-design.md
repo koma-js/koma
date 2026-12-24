@@ -1,22 +1,45 @@
 # `koma` Studio（GUI側／デスクトップエンジン）設計ドキュメント
 
-> 全体アーキテクチャについては [architecture.md](./architecture.md)、コードベース側の設計については [framework-design.md](./framework-design.md) を参照。
+> 全体アーキテクチャについては [architecture.md](./architecture.md)、コードベース側の設計については [framework-design.md](./framework-design.md)、バージョニング方針については [versioning.md](./versioning.md) を参照。
 
 ---
 
-## 1. 位置づけと技術基盤
+## 1. 位置づけと技術スタック
 
 * **位置づけ**: `koma` コアランタイム／フレームワークの上に乗る、ビジュアル統合開発環境（デスクトップアプリ）。
-* **基盤技術**: **Electron**（Node.js + Chromium）を採用する。
-  * エディタUI、ファイル監視・操作、ビルド処理のすべてを `koma.js` と同じ **TypeScript** で統一できる。
-  * OSを問わず内部ブラウザが Chromium で統一されるため、ゲームプレビューの描画（Canvas 2D / 将来 WebGL2・WebGPU）や Web Audio の挙動に差異が出ない。
-  * Monaco Editor や Vite / esbuild などの Web エコシステムをそのまま組み込める。
+* **基盤技術**: **Electron** + **electron-vite** + **React** + **TypeScript**
+  * エディタ UI、ファイル監視・操作、ビルド処理のすべてを `koma.js` と同じ **TypeScript** で統一できる。
+  * OS を問わず内部ブラウザが Chromium で統一されるため、ゲームプレビューの描画（Canvas 2D / 将来 WebGL2・WebGPU）や Web Audio の挙動に差異が出ない。
+  * **状態管理**: **Zustand** を採用し、4ペイン間の状態共有・選択ノードの差分更新・Phase 2 の Undo / Redo 履歴管理をシンプルに実装する。
+  * **バンドルエンジン**: **esbuild** を採用し、ユーザーゲームのスクリプト（`scripts/*.ts`）を高速にバンドルする。
 
 ---
 
-## 2. 画面構成と基本操作（4ペイン構成）
+## 2. プロセス構成とセキュリティ境界（IPC 設計）
 
-初心者が迷わず操作できるよう、シンプルな4ペイン構成を基本とする。
+Electron のセキュリティベストプラクティスに従い、プロセス責務を厳格に分離する。
+
+```text
+packages/studio/
+├── src/
+│   ├── main/         # Electron メインプロセス（FS操作、ダイアログ、esbuild バンドル、Web書き出し）
+│   ├── preload/      # 型付き IPC ブリッジ（contextBridge 経由で window.studioApi を公開）
+│   └── renderer/     # React + Zustand UI（4ペイン画面、ビューポート、インスペクタ）
+├── electron.vite.config.ts
+└── package.json
+```
+
+* **レンダラー隔離**: `contextIsolation: true`、`nodeIntegration: false` を徹底し、React 側から Node.js API（`fs` 等）へ直接アクセスさせない。
+* **型付き IPC（`window.studioApi`）**:
+  * プロジェクト操作: `createProject()`, `openProjectDialog()`, `loadProject()`, `saveScene()`, `saveProjectConfig()`
+  * アセット・スクリプト操作: `listProjectFiles()`, `importAsset()`, `createScript()`, `readTextFile()`, `writeTextFile()`
+  * ビルド・書き出し: `bundlePreview(projectDir, sceneData)`, `exportWebBuild(projectDir, outDir)`
+
+---
+
+## 3. 画面構成と基本操作（4ペイン構成）
+
+初心者が迷わず操作できるよう、シンプルな 4 ペイン構成を基本とする。
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -24,7 +47,7 @@
 ├──────────────┬───────────────────────────────┬───────────────┤
 │ シーン階層    │                               │ インスペクタ   │
 │ (Nodeツリー)  │     中央ビューポート           │ (選択中の設定) │
-│              │   ・編集（配置・移動・回転）   │ ・x, y, angle │
+│              │   ・編集（配置・移動・ギズモ） │ ・x, y, angle │
 │  Scene       │   ・再生（▶を押すとそのまま動く）│ ・画像/zIndex │
 │   └ Player   │                               │ ・スクリプト   │
 │     ├ Sprite │                               │               │
@@ -35,46 +58,72 @@
 ```
 
 ### 各パネルの役割
-1. **左：シーン階層パネル**: `Scene` と `Node` の親子ツリーを表示し、ノードの追加やドラッグ＆ドロップでの親子入れ替えを行う。
+1. **左：シーン階層パネル**: `Scene` と `Node` の親子ツリーを表示し、標準ノード（`Node2D`, `Sprite`, `Shape2D`, `Text2D`, `Camera2D`, `UILayer`, `Collider2D`）の追加・削除・複製・リネーム・親子入れ替えを行う。
 2. **中央：ビューポート**:
-   * **編集モード**: 2Dグリッド上でノードをクリック選択し、移動・拡大・回転（ギズモ操作）やアセットのドラッグ配置を行う。
-   * **再生モード（▶ボタン）**: 共通の `koma` ランタイムが起動し、その場でテストプレイを行える（⏹で即座に編集状態へ復帰）。
-3. **右：インスペクタ**: 選択中ノードのプロパティ（`x`, `y`, `angle`, `scale`, `zIndex`, 画像パス、`tag` 等）をGUIで編集する。
-4. **下：アセット / コンソール**: プロジェクト内の素材・シーン・スクリプト一覧、および実行ログやエラーメッセージを表示する。
+   * **編集モード**: 2D グリッド上でノードをクリック選択し、移動・拡大・回転（ギズモ操作）やパン／ズーム、アセットのドラッグ配置を行う（編集中はスクリプトを実行しない）。
+   * **再生モード（▶ボタン）**: 後述のサンドボックス `<iframe>` 上で `koma` ランタイムを起動し、その場でテストプレイを行える（⏹ で即座に編集状態へ復帰）。
+3. **右：インスペクタ**: 選択中ノードのプロパティ（`name`, `tags`, `x`, `y`, `angle`, `scaleX`, `scaleY`, `zIndex`, `visible`, 種別固有設定, `script` 等）を GUI で編集する。
+4. **下：アセット / コンソール**: プロジェクト内の素材・シーン・スクリプト一覧、およびビルドエラーや実行時の `game.onError` / `console.log` を表示する。
 
 ---
 
-## 3. GUIとコードの連携
+## 4. GUIとコードの連携・プレビュー実行方式
 
-「初心者への手軽さ」と「コーディングの爽快感」を両立するため、以下の連携方針をとる。
+### 4.1 プレビュー再生のサンドボックス分離（`<iframe>`）
+* 「▶ 再生」時は Studio の React 画面内に直接ゲームをマウントせず、**プレビュー専用のサンドボックス `<iframe>` 内** で実行する。
+* **メリット**:
+  * ユーザーのスクリプト内の無限ループ・タイマー・`AudioContext`・`window` イベントが Studio 本体の UI を破壊しない。
+  * 「⏹ 停止」時に `<iframe>` を破棄するだけで全リソースが完全にクリーンアップされる。
+  * Web（HTML5）書き出し時の実行モデルとほぼ同じ環境でテストできる。
 
-1. **内蔵エディタ ＋ 外部エディタの両対応**:
-   * **内蔵エディタ**: Electron 内に **Monaco Editor** を組み込み、`koma` の型定義を読み込んだ状態で入力補完付きのスクリプト編集をアプリ内で完結できるようにする。
-   * **外部エディタ併用**: 実体はローカルファイルのため、VS Code 等の外部エディタでの編集もサポートし、ファイル監視（File Watcher）で変更を自動反映する。
-2. **「1ノード＝1スクリプト」と共通文法**:
-   * ノードに対して1つのスクリプト（例：`scripts/Player.ts`）を紐づける。
-   * 書くコードはフレームワーク側と100%共通の文法（`export default class Player extends Node2D`）とし、GUIで学んだ知識がコードベース開発でもそのまま活きるようにする。
-3. **インスペクタとのパラメータ連携**:
-   * スクリプト内のプロパティ（例：`speed = 200`）をインスペクタから微調整できる仕組みを用意し、「ロジックはコード、バランス調整はGUI」というワークフローを実現する。
+### 4.2 「1ノード＝1スクリプト」と共通文法
+* ノードの `script` フィールド（例：`scripts/Player.ts`）にスクリプトパスを紐づける。
+* 書くコードはフレームワーク側と 100% 共通の文法（`export default class Player extends Node2D`）とし、GUI で学んだ知識がコードベース開発でもそのまま活きるようにする。
+* 再生・書き出し時は `esbuild` で `scripts/*.ts` をバンドルし、`SceneLoader` の `resolveScript` フック経由で該当ノードへ適用する。
+
+### 4.3 内蔵エディタ ＋ 外部エディタ（Phase 2）
+* **内蔵エディタ**: Electron 内に **Monaco Editor** を組み込み、`koma` の型定義（`.d.ts`）を読み込んだ状態で入力補完付きのスクリプト編集をアプリ内で完結できるようにする。
+* **外部エディタ併用**: 実体はローカルファイルのため、VS Code 等の外部エディタでの編集もサポートし、ファイル監視（File Watcher）で変更を自動反映する。
 
 ---
 
-## 4. プロジェクト形式とビルド／書き出し
+## 5. プロジェクト形式・データ仕様・書き出し
 
-### プロジェクトフォルダ構成
-コードベース開発（`npm install koma` で既存JS/TSプロジェクトに組み込む形式）とは意図的にプロジェクト形式を分け、GUIエディタが管理しやすい透明性の高いフォルダ構造とする。
+### 5.1 プロジェクトフォルダ構成
+コードベース開発（`npm install koma` で既存 JS/TS プロジェクトに組み込む形式）とは意図的にプロジェクト形式を分け、GUI エディタが管理しやすい透明性の高いフォルダ構造とする。
 
 ```text
 my-game/
 ├── koma.project.json   # ゲーム名、解像度（800x600等）、開始シーン等の設定
-├── scenes/             # GUIで作ったシーン定義（main.scene.json 等）
+├── scenes/             # GUIで作ったシーン定義（main.scene.json 等 / SceneData 形式）
 ├── scripts/            # 開発者が書いたスクリプト（Player.ts 等）
 └── assets/             # 画像・音声・フォント等の素材
 ```
-※ 必要に応じて `package.json` を併設し、CLIからのビルド・テストにも対応可能とする。
 
-### プレビューと書き出し
-* **プレビュー実行**: 「▶ 再生」時に `scripts/*.ts` を高速バンドル（esbuild / Vite 等）し、`scenes/*.scene.json` を `SceneLoader` で読み込んで共通コア上で即座に実行する。
-* **書き出し（配布）**:
-  1. **Web（HTML5）書き出し【最優先】**: `index.html` ＋ バンドル済みJS ＋ `assets/` 一式を出力し、GitHub Pages や itch.io 等へすぐ公開できるようにする。
-  2. **デスクトップアプリ書き出し【将来対応】**: Web出力物を Electron 等でパッケージングし、Windows（`.exe`）/ macOS（`.app`）向けに書き出せるようにする。
+### 5.2 `koma.project.json` スキーマ（`formatVersion: 1`）
+```json
+{
+  "formatVersion": 1,
+  "name": "my-game",
+  "width": 800,
+  "height": 600,
+  "clearColor": "#1a1a2e",
+  "entryScene": "scenes/main.scene.json"
+}
+```
+* シーンファイル（`*.scene.json`）は `koma` 本体の `SceneData`（`formatVersion: 1`, `root: NodeData`）をそのまま利用する。
+* Studio の編集状態では各ノードに一時的な識別子（`editorId`）を付与してツリー管理し、保存時は純粋な `SceneData` へシリアライズする。
+
+### 5.3 書き出し（配布）
+1. **Web（HTML5）書き出し【最優先】**: `index.html` ＋ バンドル済み JS ＋ `scenes/` ＋ `assets/` 一式を出力し、GitHub Pages や itch.io 等へすぐ公開できるようにする。
+2. **デスクトップアプリ書き出し【将来対応】**: Web 出力物を Electron 等でパッケージングし、Windows（`.exe`）/ macOS（`.app`）向けに書き出せるようにする。
+
+---
+
+## 6. 段階的な実装ロードマップ
+
+| フェーズ | 主なスコープ |
+| :--- | :--- |
+| **Phase 1（Studio MVP）** | `electron-vite` + React + Zustand 基盤、新規作成／開く／保存、4ペイン UI、階層ノード追加／削除、インスペクタ編集、2D 編集ビューポート（選択・ドラッグ移動・パン・ズーム）、▶ 再生（`<iframe>` + `esbuild` + `SceneLoader`）、Web（HTML5）書き出し |
+| **Phase 2（DX 強化）** | 内蔵 Monaco Editor（`koma` `.d.ts` 補完）、Undo / Redo、回転・拡大ギズモ、階層ドラッグ＆ドロップ、File Watcher 外部エディタ連携、スクリプト公開プロパティのインスペクタ編集 |
+| **Phase 3（配布拡張）** | デスクトップアプリ（`.exe` / `.app`）書き出し、マルチシーン切替支援 |
