@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import {
   collectKomaTypeDefinitions,
   collectScriptPaths,
   exportWebBuild,
+  resolveUnpackedPath,
 } from "../src/main/runtimeBundler.js";
 
 describe("studio/runtimeBundler", () => {
@@ -162,6 +163,19 @@ describe("studio/runtimeBundler", () => {
     const html = await buildPreviewHtml(project.projectDir, project.sceneData, false);
     expect(html).toContain("TileMap");
     expect(html).toContain("ParticleSystem");
+  });
+
+  it("resolveUnpackedPath は app.asar.unpacked が存在する場合に変換する", async () => {
+    const asarDir = join(workDir, "resources", "app.asar", "bin");
+    const unpackedDir = join(workDir, "resources", "app.asar.unpacked", "bin");
+    await mkdir(asarDir, { recursive: true });
+    await mkdir(unpackedDir, { recursive: true });
+    const asarFile = join(asarDir, "esbuild.exe");
+    const unpackedFile = join(unpackedDir, "esbuild.exe");
+    await writeFile(unpackedFile, "dummy", "utf8");
+
+    expect(resolveUnpackedPath(asarFile)).toBe(unpackedFile);
+    expect(resolveUnpackedPath(join(asarDir, "missing.exe"))).toBe(join(asarDir, "missing.exe"));
   });
 });
 

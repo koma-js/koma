@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import type { SceneData } from "koma";
 import type { DesktopExportResult } from "../shared/ipc.js";
 import { openProject, resolveSafeProjectPath } from "./projectService.js";
-import { exportWebBuild } from "./runtimeBundler.js";
+import { exportWebBuild, resolveUnpackedPath } from "./runtimeBundler.js";
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -119,7 +119,7 @@ export async function exportDesktopBuild(
       overrideSceneData,
     );
     const electronVersion = process.versions.electron || "35.0.0";
-    const packagerPath = require.resolve("@electron/packager");
+    const packagerPath = resolveUnpackedPath(require.resolve("@electron/packager"));
     const packagerIcon =
       iconPath &&
       ((process.platform === "win32" && /\.ico$/i.test(iconPath)) ||
