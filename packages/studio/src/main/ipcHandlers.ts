@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import type { SceneData } from "koma";
 import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
+import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
 import {
   createProject,
   createScriptFile,
@@ -14,7 +15,7 @@ import {
   saveScene,
   writeProjectTextFile,
 } from "./projectService.js";
-import { buildPreviewHtml, exportWebBuild } from "./runtimeBundler.js";
+import { buildPreviewHtml, collectKomaTypeDefinitions, exportWebBuild } from "./runtimeBundler.js";
 
 /**
  * Studio 用 IPC ハンドラ一式を登録する
@@ -120,5 +121,24 @@ export function registerIpcHandlers(): void {
     async (_event, projectDir: string, outDir: string, sceneData?: SceneData) =>
       exportWebBuild(projectDir, outDir, sceneData),
   );
+
+  ipcMain.handle(IPC_CHANNELS.GET_KOMA_TYPES, async () => collectKomaTypeDefinitions());
+
+  ipcMain.handle(IPC_CHANNELS.WATCH_PROJECT, async (_event, projectDir: string) => {
+    startWatchingProject(projectDir, (changedPaths) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC_CHANNELS.FILES_CHANGED, {
+            projectDir,
+            changedPaths,
+          });
+        }
+      }
+    });
+  });
+
+  ipcMain.handle(IPC_CHANNELS.UNWATCH_PROJECT, async () => {
+    stopWatchingProject();
+  });
 }
 

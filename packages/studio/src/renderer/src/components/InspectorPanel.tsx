@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import { findEditorNode } from "../types/editor.js";
+import { extractScriptProperties, type ScriptPropDef } from "../utils/scriptProps.js";
 
 function numProp(props: Record<string, unknown>, key: string, fallback: number = 0): number {
   const val = props[key];
@@ -21,13 +22,63 @@ function boolProp(props: Record<string, unknown>, key: string, fallback: boolean
  * 右ペイン：選択中ノードのプロパティ編集インスペクタ
  */
 export function InspectorPanel(): ReactNode {
+  const projectDir = useStudioStore((s) => s.projectDir);
   const rootNode = useStudioStore((s) => s.rootNode);
   const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const files = useStudioStore((s) => s.files);
+  const openScripts = useStudioStore((s) => s.openScripts);
   const updateNodeMeta = useStudioStore((s) => s.updateNodeMeta);
   const updateNodeProps = useStudioStore((s) => s.updateNodeProps);
+  const openScriptTab = useStudioStore((s) => s.openScriptTab);
+  const addLog = useStudioStore((s) => s.addLog);
+
+  const handleOpenSelectedScript = async (scriptPath: string): Promise<void> => {
+    if (!projectDir || !window.studioApi || !scriptPath) return;
+    try {
+      const content = await window.studioApi.readTextFile(projectDir, scriptPath);
+      openScriptTab(scriptPath, content);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const node = findEditorNode(rootNode, selectedNodeId);
+  const openScriptTabEntry = node?.script
+    ? openScripts.find((t) => t.path === node.script)
+    : undefined;
+  const [scriptSource, setScriptSource] = useState<string>("");
+
+  useEffect(() => {
+    if (!projectDir || !node?.script) {
+      setScriptSource("");
+      return;
+    }
+    if (openScriptTabEntry) {
+      setScriptSource(openScriptTabEntry.content);
+      return;
+    }
+    if (!window.studioApi) {
+      setScriptSource("");
+      return;
+    }
+    let cancelled = false;
+    void window.studioApi
+      .readTextFile(projectDir, node.script)
+      .then((content) => {
+        if (!cancelled) setScriptSource(content);
+      })
+      .catch(() => {
+        if (!cancelled) setScriptSource("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectDir, node?.script, openScriptTabEntry, files]);
+
+  const scriptPropDefs: ScriptPropDef[] = useMemo(
+    () => (node?.script && scriptSource ? extractScriptProperties(scriptSource) : []),
+    [node?.script, scriptSource],
+  );
 
   if (!node) {
     return (
@@ -92,22 +143,100 @@ export function InspectorPanel(): ReactNode {
           </div>
           <div className="inspector-row">
             <span className="inspector-label">スクリプト</span>
-            <select
-              className="select"
-              value={node.script ?? ""}
-              onChange={(e) =>
-                updateNodeMeta(node.editorId, { script: e.target.value || undefined })
-              }
-            >
-              <option value="">（なし）</option>
-              {files.scripts.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", gap: "4px", width: "100%" }}>
+              <select
+                className="select"
+                value={node.script ?? ""}
+                onChange={(e) =>
+                  updateNodeMeta(node.editorId, { script: e.target.value || undefined })
+                }
+              >
+                <option value="">（なし）</option>
+                {files.scripts.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {node.script && (
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ whiteSpace: "nowrap" }}
+                  onClick={() => void handleOpenSelectedScript(node.script!)}
+                >
+                  編集
+                </button>
+              )}
+            </div>
           </div>
         </div>
+
+        {node.script && scriptPropDefs.length > 0 && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">スクリプトプロパティ</div>
+            {scriptPropDefs.map((def) => {
+              const currentVal = node.props[def.name];
+              if (def.type === "number") {
+                const val =
+                  typeof currentVal === "number" && Number.isFinite(currentVal)
+                    ? currentVal
+                    : (def.defaultValue as number);
+                return (
+                  <div className="inspector-row" key={def.name}>
+                    <span className="inspector-label">{def.name}</span>
+                    <input
+                      type="number"
+                      step="any"
+                      className="input"
+                      value={val}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value);
+                        updateNodeProps(node.editorId, {
+                          [def.name]: Number.isFinite(parsed) ? parsed : 0,
+                        });
+                      }}
+                    />
+                  </div>
+                );
+              }
+              if (def.type === "boolean") {
+                const val =
+                  typeof currentVal === "boolean"
+                    ? currentVal
+                    : (def.defaultValue as boolean);
+                return (
+                  <div className="inspector-row" key={def.name}>
+                    <span className="inspector-label">{def.name}</span>
+                    <input
+                      type="checkbox"
+                      checked={val}
+                      onChange={(e) =>
+                        updateNodeProps(node.editorId, { [def.name]: e.target.checked })
+                      }
+                    />
+                  </div>
+                );
+              }
+              const val =
+                typeof currentVal === "string"
+                  ? currentVal
+                  : (def.defaultValue as string);
+              return (
+                <div className="inspector-row" key={def.name}>
+                  <span className="inspector-label">{def.name}</span>
+                  <input
+                    className="input"
+                    value={val}
+                    onChange={(e) =>
+                      updateNodeProps(node.editorId, { [def.name]: e.target.value })
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {is2D && (
           <div className="inspector-section">

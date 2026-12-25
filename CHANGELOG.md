@@ -3,6 +3,7 @@
 各バージョンの詳細な変更内容は `changelogs/` 配下のリリースノートを参照してください。
 
 ## `@koma/studio`
+- [studio@v0.2.0](./changelogs/studio/v0/v0.2.0.md) (2026-12-25) — Studio Phase 2（Undo/Redo・階層操作・ギズモ・内蔵 Monaco エディタ・File Watcher・スクリプトプロパティ編集）
 - [studio@v0.1.0](./changelogs/studio/v0/v0.1.0.md) (2026-12-24) — `koma` Studio（Electron ビジュアルエディタ）Phase 1 MVP リリース
 
 ## `koma`（v0.x）

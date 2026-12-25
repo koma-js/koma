@@ -107,7 +107,7 @@
 
 ---
 
-## 現在のフェーズ：`packages/studio/`（`koma` Studio）Phase 1 MVP 実装
+## `packages/studio/`（`koma` Studio）Phase 1 MVP 実装（完了済み）
 > 設計仕様は [studio-design.md](../studio-design.md) を参照してください。
 
 - [x] `koma` Studio 詳細設計（[studio-design.md](../studio-design.md)）
@@ -121,7 +121,17 @@
 
 ---
 
-## 今後のフェーズ（Studio Phase 2 以降）
-- [ ] Studio Phase 2（内蔵 Monaco Editor、Undo / Redo、回転・拡大ギズモ、File Watcher 外部エディタ連携）
+## 現在のフェーズ：`packages/studio/`（`koma` Studio）Phase 2 DX 強化
+- [x] Undo / Redo（`useStudioStore` 履歴スタック、ドラッグ操作まとめ、`Ctrl+Z` / `Ctrl+Y`・ツールバーボタン）
+- [x] シーン階層の操作強化（ドラッグ＆ドロップ親子移動・並び替え、ダブルクリックリネーム、複製 `Ctrl+D`）
+- [x] 2D 編集ビューポート強化（選択中ノードの拡大・回転ギズモ、アセットパネルからの画像ドロップ配置）
+- [x] 内蔵コードエディタ（Monaco Editor 組み込み、`koma` `.d.ts` 型補完、タブ切替・`Ctrl+S` 保存）
+- [x] 外部エディタ連携（Main プロセス File Watcher による変更監視・自動リロード通知）
+- [x] スクリプト公開プロパティのインスペクタ編集（プリミティブ初期値の抽出・`NodeData` 保存・実行時反映）
+- [x] Phase 2 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+
+---
+
+## 今後のフェーズ（Studio Phase 3）
 - [ ] Studio Phase 3（デスクトップアプリ `.exe` / `.app` 書き出し、マルチシーン切替支援）
 

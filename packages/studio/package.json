@@ -1,6 +1,6 @@
 {
   "name": "@koma/studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "description": "koma.js ビジュアル統合開発環境（Electron デスクトップエンジン）",
@@ -13,8 +13,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "esbuild": "^0.25.0",
     "koma": "workspace:*",
+    "monaco-editor": "^0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.0.0"

@@ -35,6 +35,12 @@ export interface WebExportResult {
   exportedFiles: string[];
 }
 
+/** Monaco Editor 登録用の koma 型定義ファイル */
+export interface KomaTypeLib {
+  filePath: string;
+  content: string;
+}
+
 /** IPC チャンネル名定義 */
 export const IPC_CHANNELS = {
   SELECT_DIRECTORY: "studio:select-directory",
@@ -51,7 +57,16 @@ export const IPC_CHANNELS = {
   RESOLVE_ASSET_DATA_URL: "studio:resolve-asset-data-url",
   BUNDLE_PREVIEW: "studio:bundle-preview",
   EXPORT_WEB_BUILD: "studio:export-web-build",
+  GET_KOMA_TYPES: "studio:get-koma-types",
+  WATCH_PROJECT: "studio:watch-project",
+  UNWATCH_PROJECT: "studio:unwatch-project",
+  FILES_CHANGED: "studio:files-changed",
 } as const;
+
+export interface FilesChangedEvent {
+  projectDir: string;
+  changedPaths: string[];
+}
 
 /** Preload 経由で Renderer へ公開する型付き Studio API */
 export interface StudioBridgeApi {
@@ -74,5 +89,9 @@ export interface StudioBridgeApi {
     outDir: string,
     sceneData?: SceneData,
   ): Promise<WebExportResult>;
+  getKomaTypes(): Promise<KomaTypeLib[]>;
+  watchProject(projectDir: string): Promise<void>;
+  unwatchProject(): Promise<void>;
+  onFilesChanged(listener: (event: FilesChangedEvent) => void): () => void;
 }
 

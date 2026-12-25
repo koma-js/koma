@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import * as esbuild from "esbuild";
 import type { NodeData, SceneData } from "koma";
-import type { ProjectConfig, WebExportResult } from "../shared/ipc.js";
+import type { KomaTypeLib, ProjectConfig, WebExportResult } from "../shared/ipc.js";
 import { listProjectFiles, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
 
 /** Studio が参照できる `koma` パッケージのルートディレクトリを探索する */
-function resolveKomaRoot(): string {
+export function resolveKomaRoot(): string {
   let curr = import.meta.dirname;
   for (let i = 0; i < 8; i++) {
     const nmCandidate = join(curr, "node_modules/koma");
@@ -34,6 +34,44 @@ function resolveKomaAliases(): Record<string, string> {
     "koma/particles": join(komaRoot, "dist/particles.js"),
     "koma/tilemap": join(komaRoot, "dist/tilemap.js"),
   };
+}
+
+/** Monaco Editor 補完用に `koma` パッケージの `.d.ts` と `package.json` を収集する */
+export async function collectKomaTypeDefinitions(): Promise<KomaTypeLib[]> {
+  const komaRoot = resolveKomaRoot();
+  const libs: KomaTypeLib[] = [];
+
+  const pkgPath = join(komaRoot, "package.json");
+  if (existsSync(pkgPath)) {
+    const pkgContent = await readFile(pkgPath, "utf-8");
+    libs.push({
+      filePath: "file:///node_modules/koma/package.json",
+      content: pkgContent,
+    });
+  }
+
+  const distDir = join(komaRoot, "dist");
+  if (existsSync(distDir)) {
+    const walk = async (dir: string, relBase: string): Promise<void> => {
+      const entries = await readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = join(dir, entry.name);
+        const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          await walk(full, rel);
+        } else if (entry.name.endsWith(".d.ts")) {
+          const content = await readFile(full, "utf-8");
+          libs.push({
+            filePath: `file:///node_modules/koma/dist/${rel}`,
+            content,
+          });
+        }
+      }
+    };
+    await walk(distDir, "");
+  }
+
+  return libs;
 }
 
 /** `SceneData` 内で参照されている `script` パス一覧を重複なく収集する */
@@ -142,7 +180,7 @@ console.error = (...args) => {
 function applyNodeProps(node, props) {
   if (!props) return;
   for (const [key, value] of Object.entries(props)) {
-    if (value !== undefined) {
+    if (value !== undefined && typeof node[key] !== "function") {
       node[key] = value;
     }
   }

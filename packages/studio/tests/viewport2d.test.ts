@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createDefaultEditorNode } from "../src/renderer/src/types/editor.js";
 import {
   collectViewportNodes,
+  getGizmoHandles,
+  hitTestGizmoHandle,
   hitTestViewportNodes,
   screenToWorld,
   worldDeltaToLocal,
@@ -55,6 +57,42 @@ describe("studio/viewport2d", () => {
 
     // 範囲外は null
     expect(hitTestViewportNodes(items, 500, 500)).toBeNull();
+  });
+
+  it("getGizmoHandles と hitTestGizmoHandle で拡大・回転ハンドルを判定できる", () => {
+    const scene = {
+      editorId: "root",
+      type: "Scene",
+      name: "Main",
+      tags: [],
+      props: {},
+      children: [] as ReturnType<typeof createDefaultEditorNode>[],
+    };
+
+    const box = createDefaultEditorNode("Shape2D");
+    box.props["x"] = 200;
+    box.props["y"] = 100;
+    scene.children.push(box);
+
+    const items = collectViewportNodes(scene);
+    const selected = items[0]!;
+    const handles = getGizmoHandles(selected, 1);
+
+    // 40x40 中心基準なので右下角は (220, 120)
+    expect(handles.corners.br.x).toBeCloseTo(220);
+    expect(handles.corners.br.y).toBeCloseTo(120);
+
+    // 回転ハンドルは上辺中央 (200, 80) からさらに 24px 上の (200, 56)
+    expect(handles.rotate.x).toBeCloseTo(200);
+    expect(handles.rotate.y).toBeCloseTo(56);
+
+    expect(hitTestGizmoHandle(selected, 200, 56, 1)?.kind).toBe("rotate");
+    const scaleHit = hitTestGizmoHandle(selected, 220, 120, 1);
+    expect(scaleHit?.kind).toBe("scale");
+    if (scaleHit?.kind === "scale") {
+      expect(scaleHit.corner).toBe("br");
+    }
+    expect(hitTestGizmoHandle(selected, 200, 100, 1)).toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import {
 } from "../types/editor.js";
 
 export type StudioMode = "edit" | "play";
+export type NodeDropPosition = "inside" | "before" | "after";
 export type StudioLogLevel = "info" | "warn" | "error";
 
 export interface StudioLogEntry {
@@ -19,6 +20,19 @@ export interface StudioLogEntry {
   level: StudioLogLevel;
   message: string;
   timestamp: string;
+}
+
+export interface HistorySnapshot {
+  rootNode: EditorNode;
+  selectedNodeId: string | null;
+}
+
+const MAX_HISTORY_SIZE = 50;
+
+export interface OpenScriptTab {
+  path: string;
+  content: string;
+  savedContent: string;
 }
 
 export interface StudioState {
@@ -33,20 +47,45 @@ export interface StudioState {
   isPaused: boolean;
   showDebug: boolean;
   logs: StudioLogEntry[];
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
+  pendingHistorySnapshot: HistorySnapshot | null;
+  openScripts: OpenScriptTab[];
+  activeCenterTab: string;
 
   setLoadedProject: (loaded: LoadedProject) => void;
   closeProject: () => void;
   selectNode: (editorId: string | null) => void;
   addNode: (parentId: string, nodeType: CreatableNodeType) => EditorNode | null;
+  addSpriteFromAsset: (
+    parentId: string,
+    assetPath: string,
+    x: number,
+    y: number,
+  ) => EditorNode | null;
   deleteNode: (editorId: string) => void;
   duplicateNode: (editorId: string) => void;
   moveNodeOrder: (editorId: string, direction: "up" | "down") => void;
+  moveNode: (nodeId: string, targetId: string, position: NodeDropPosition) => void;
   updateNodeMeta: (
     editorId: string,
     patch: { name?: string; tags?: string[]; script?: string | undefined },
   ) => void;
-  updateNodeProps: (editorId: string, propsPatch: Record<string, unknown>) => void;
+  updateNodeProps: (
+    editorId: string,
+    propsPatch: Record<string, unknown>,
+    options?: { recordHistory?: boolean },
+  ) => void;
+  beginHistoryBatch: () => void;
+  commitHistoryBatch: () => void;
+  undo: () => void;
+  redo: () => void;
   setFiles: (files: ProjectFilesSnapshot) => void;
+  openScriptTab: (path: string, content: string) => void;
+  closeScriptTab: (path: string) => void;
+  setActiveCenterTab: (tab: string) => void;
+  updateOpenScriptContent: (path: string, content: string) => void;
+  markScriptSaved: (path: string, savedContent: string) => void;
   markSaved: () => void;
   setMode: (mode: StudioMode) => void;
   togglePause: () => void;
@@ -116,6 +155,45 @@ function duplicateInTree(
   return changed ? { ...node, children: nextChildren } : node;
 }
 
+function isDescendantInTree(node: EditorNode, targetId: string): boolean {
+  for (const child of node.children) {
+    if (child.editorId === targetId || isDescendantInTree(child, targetId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function insertRelativeInTree(
+  node: EditorNode,
+  targetId: string,
+  inserted: EditorNode,
+  position: "before" | "after",
+): EditorNode {
+  const idx = node.children.findIndex((c) => c.editorId === targetId);
+  if (idx !== -1) {
+    const next = [...node.children];
+    next.splice(position === "before" ? idx : idx + 1, 0, inserted);
+    return { ...node, children: next };
+  }
+
+  let changed = false;
+  const nextChildren = node.children.map((child) => {
+    const updated = insertRelativeInTree(child, targetId, inserted, position);
+    if (updated !== child) changed = true;
+    return updated;
+  });
+  return changed ? { ...node, children: nextChildren } : node;
+}
+
+function pushPast(
+  past: HistorySnapshot[],
+  snapshot: HistorySnapshot,
+): HistorySnapshot[] {
+  const next = [...past, snapshot];
+  return next.length > MAX_HISTORY_SIZE ? next.slice(next.length - MAX_HISTORY_SIZE) : next;
+}
+
 export const useStudioStore = create<StudioState>((set, get) => ({
   projectDir: null,
   config: null,
@@ -128,6 +206,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   isPaused: false,
   showDebug: true,
   logs: [],
+  past: [],
+  future: [],
+  pendingHistorySnapshot: null,
+  openScripts: [],
+  activeCenterTab: "viewport",
 
   setLoadedProject: (loaded) => {
     const root = toEditorNode(loaded.sceneData.root);
@@ -142,6 +225,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isDirty: false,
       mode: "edit",
       isPaused: false,
+      past: [],
+      future: [],
+      pendingHistorySnapshot: null,
+      openScripts: [],
+      activeCenterTab: "viewport",
       logs: [
         ...state.logs,
         createLogEntry("info", `プロジェクト "${loaded.config.name}" を読み込みました。`),
@@ -160,12 +248,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isDirty: false,
       mode: "edit",
       isPaused: false,
+      past: [],
+      future: [],
+      pendingHistorySnapshot: null,
+      openScripts: [],
+      activeCenterTab: "viewport",
     }),
 
   selectNode: (editorId) => set({ selectedNodeId: editorId }),
 
   addNode: (parentId, nodeType) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return null;
     const newNode = createDefaultEditorNode(nodeType);
     const nextRoot = mapEditorTree(rootNode, parentId, (parent) => ({
@@ -176,23 +269,48 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       rootNode: nextRoot,
       selectedNodeId: newNode.editorId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
+    return newNode;
+  },
+
+  addSpriteFromAsset: (parentId, assetPath, x, y) => {
+    const { rootNode, selectedNodeId, past } = get();
+    if (!rootNode) return null;
+    const baseName = assetPath.split("/").pop()?.replace(/\.[^.]+$/, "") || "Sprite";
+    const newNode = createDefaultEditorNode("Sprite");
+    newNode.name = baseName;
+    newNode.props = { ...newNode.props, source: assetPath, x, y };
+    const nextRoot = mapEditorTree(rootNode, parentId, (parent) => ({
+      ...parent,
+      children: [...parent.children, newNode],
+    }));
+    set({
+      rootNode: nextRoot,
+      selectedNodeId: newNode.editorId,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
     return newNode;
   },
 
   deleteNode: (editorId) => {
-    const { rootNode, selectedNodeId } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const nextRoot = removeEditorNode(rootNode, editorId);
     set({
       rootNode: nextRoot,
       selectedNodeId: selectedNodeId === editorId ? nextRoot.editorId : selectedNodeId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
   },
 
   duplicateNode: (editorId) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const target = findEditorNode(rootNode, editorId);
     if (!target) return;
@@ -202,20 +320,53 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       rootNode: nextRoot,
       selectedNodeId: copy.editorId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
   },
 
   moveNodeOrder: (editorId, direction) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const nextRoot = reorderInTree(rootNode, editorId, direction);
     if (nextRoot !== rootNode) {
-      set({ rootNode: nextRoot, isDirty: true });
+      set({
+        rootNode: nextRoot,
+        isDirty: true,
+        past: pushPast(past, { rootNode, selectedNodeId }),
+        future: [],
+      });
     }
   },
 
+  moveNode: (nodeId, targetId, position) => {
+    const { rootNode, selectedNodeId, past } = get();
+    if (!rootNode || nodeId === rootNode.editorId || nodeId === targetId) return;
+    if (position !== "inside" && targetId === rootNode.editorId) return;
+
+    const moving = findEditorNode(rootNode, nodeId);
+    if (!moving || isDescendantInTree(moving, targetId)) return;
+
+    const removedRoot = removeEditorNode(rootNode, nodeId);
+    const nextRoot =
+      position === "inside"
+        ? mapEditorTree(removedRoot, targetId, (parent) => ({
+            ...parent,
+            children: [...parent.children, moving],
+          }))
+        : insertRelativeInTree(removedRoot, targetId, moving, position);
+
+    set({
+      rootNode: nextRoot,
+      selectedNodeId: nodeId,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
+  },
+
   updateNodeMeta: (editorId, patch) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return;
     const nextRoot = mapEditorTree(rootNode, editorId, (node) => ({
       ...node,
@@ -223,24 +374,125 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       tags: patch.tags !== undefined ? patch.tags : node.tags,
       script: "script" in patch ? patch.script : node.script,
     }));
-    set({ rootNode: nextRoot, isDirty: true });
+    set({
+      rootNode: nextRoot,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
   },
 
-  updateNodeProps: (editorId, propsPatch) => {
-    const { rootNode } = get();
+  updateNodeProps: (editorId, propsPatch, options) => {
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return;
     const nextRoot = mapEditorTree(rootNode, editorId, (node) => ({
       ...node,
       props: { ...node.props, ...propsPatch },
     }));
-    set({ rootNode: nextRoot, isDirty: true });
+    const shouldRecord = options?.recordHistory ?? true;
+    set({
+      rootNode: nextRoot,
+      isDirty: true,
+      ...(shouldRecord
+        ? { past: pushPast(past, { rootNode, selectedNodeId }), future: [] }
+        : {}),
+    });
+  },
+
+  beginHistoryBatch: () => {
+    const { rootNode, selectedNodeId } = get();
+    if (!rootNode) return;
+    set({ pendingHistorySnapshot: { rootNode, selectedNodeId } });
+  },
+
+  commitHistoryBatch: () => {
+    const { rootNode, pendingHistorySnapshot, past } = get();
+    if (!pendingHistorySnapshot) return;
+    if (!rootNode || pendingHistorySnapshot.rootNode === rootNode) {
+      set({ pendingHistorySnapshot: null });
+      return;
+    }
+    set({
+      past: pushPast(past, pendingHistorySnapshot),
+      future: [],
+      pendingHistorySnapshot: null,
+    });
+  },
+
+  undo: () => {
+    const { past, future, rootNode, selectedNodeId } = get();
+    if (past.length === 0 || !rootNode) return;
+    const previous = past[past.length - 1]!;
+    set({
+      rootNode: previous.rootNode,
+      selectedNodeId: previous.selectedNodeId,
+      past: past.slice(0, -1),
+      future: [...future, { rootNode, selectedNodeId }],
+      isDirty: true,
+      pendingHistorySnapshot: null,
+    });
+  },
+
+  redo: () => {
+    const { past, future, rootNode, selectedNodeId } = get();
+    if (future.length === 0 || !rootNode) return;
+    const next = future[future.length - 1]!;
+    set({
+      rootNode: next.rootNode,
+      selectedNodeId: next.selectedNodeId,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: future.slice(0, -1),
+      isDirty: true,
+      pendingHistorySnapshot: null,
+    });
   },
 
   setFiles: (files) => set({ files }),
 
+  openScriptTab: (path, content) =>
+    set((state) => {
+      const existing = state.openScripts.find((t) => t.path === path);
+      if (existing) {
+        return { activeCenterTab: path };
+      }
+      return {
+        openScripts: [...state.openScripts, { path, content, savedContent: content }],
+        activeCenterTab: path,
+      };
+    }),
+
+  closeScriptTab: (path) =>
+    set((state) => {
+      const next = state.openScripts.filter((t) => t.path !== path);
+      const nextActive =
+        state.activeCenterTab === path
+          ? (next[next.length - 1]?.path ?? "viewport")
+          : state.activeCenterTab;
+      return { openScripts: next, activeCenterTab: nextActive };
+    }),
+
+  setActiveCenterTab: (tab) => set({ activeCenterTab: tab }),
+
+  updateOpenScriptContent: (path, content) =>
+    set((state) => ({
+      openScripts: state.openScripts.map((t) => (t.path === path ? { ...t, content } : t)),
+    })),
+
+  markScriptSaved: (path, savedContent) =>
+    set((state) => ({
+      openScripts: state.openScripts.map((t) =>
+        t.path === path ? { ...t, content: savedContent, savedContent } : t,
+      ),
+    })),
+
   markSaved: () => set({ isDirty: false }),
 
-  setMode: (mode) => set({ mode, isPaused: false }),
+  setMode: (mode) =>
+    set((state) => ({
+      mode,
+      isPaused: false,
+      activeCenterTab: mode === "play" ? "viewport" : state.activeCenterTab,
+    })),
 
   togglePause: () => set((s) => ({ isPaused: s.mode === "play" ? !s.isPaused : false })),
 
