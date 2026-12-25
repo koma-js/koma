@@ -135,7 +135,7 @@
 ## 今後のフェーズ（Studio Phase 3）
 - [x] シーン新規作成・シーン切り替え UI（`+ シーン作成`、一覧クリックでの切替・未保存確認）
 - [x] プロジェクト設定ダイアログ（`name` / `width` / `height` / `clearColor` / `entryScene` の GUI 編集・保存）
-- [ ] マルチシーンランタイム連携（全シーンのバンドル、`changeScene(scenePath)` 提供とプレビュー／Web 書き出し対応）
+- [x] マルチシーンランタイム連携（全シーンのバンドル、`changeScene(scenePath)` 提供とプレビュー／Web 書き出し対応）
 - [ ] デスクトップアプリ（`.exe` / `.app`）書き出し（`@electron/packager` によるランナーパッケージング・ツールバー出力）
 - [ ] Phase 3 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import * as esbuild from "esbuild";
 import type { NodeData, SceneData } from "koma";
 import type { KomaTypeLib, ProjectConfig, WebExportResult } from "../shared/ipc.js";
-import { listProjectFiles, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
+import { listProjectFiles, loadScene, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
 
 /** Studio が参照できる `koma` パッケージのルートディレクトリを探索する */
 export function resolveKomaRoot(): string {
@@ -71,6 +71,15 @@ export async function collectKomaTypeDefinitions(): Promise<KomaTypeLib[]> {
     await walk(distDir, "");
   }
 
+  libs.push({
+    filePath: "file:///node_modules/@koma/studio-runtime.d.ts",
+    content: [
+      "/** 指定したシーン（例: \"scenes/stage2.scene.json\" または \"stage2\"）へ切り替える */",
+      "declare function changeScene(scenePath: string): void;",
+      "",
+    ].join("\n"),
+  });
+
   return libs;
 }
 
@@ -101,7 +110,26 @@ export interface BundleRuntimeOptions {
  */
 export async function bundleGameScript(options: BundleRuntimeOptions): Promise<string> {
   const { projectDir, config, sceneData, debug, inlineAssets } = options;
-  const scriptPaths = collectScriptPaths(sceneData.root);
+  const files = await listProjectFiles(projectDir);
+
+  // プロジェクト内の全シーンを読み込み、マルチシーン遷移用マップを構築する
+  const scenesMap: Record<string, SceneData> = {};
+  for (const relScenePath of files.scenes) {
+    try {
+      scenesMap[relScenePath] = await loadScene(projectDir, relScenePath);
+    } catch {
+      // 読み込み不可なシーンは無視
+    }
+  }
+  if (!scenesMap[config.entryScene]) {
+    scenesMap[config.entryScene] = sceneData;
+  }
+
+  const scriptPathSet = new Set<string>(collectScriptPaths(sceneData.root));
+  for (const sc of Object.values(scenesMap)) {
+    collectScriptPaths(sc.root, scriptPathSet);
+  }
+  const scriptPaths = Array.from(scriptPathSet);
 
   // スクリプトファイルの存在チェック
   const validScripts: Array<{ relPath: string; absPath: string; varName: string }> = [];
@@ -116,7 +144,6 @@ export async function bundleGameScript(options: BundleRuntimeOptions): Promise<s
   // プレビュー用アセットマップの構築（Data URL 埋め込み）
   const assetManifest: Record<string, string> = {};
   if (inlineAssets) {
-    const files = await listProjectFiles(projectDir);
     for (const assetPath of files.assets) {
       const dataUrl = await resolveAssetDataUrl(projectDir, assetPath);
       if (dataUrl) {
@@ -149,6 +176,7 @@ ${mapEntries}
 
 const PROJECT_CONFIG = ${JSON.stringify(config)};
 const SCENE_DATA = ${JSON.stringify(sceneData)};
+const SCENES_MAP = ${JSON.stringify(scenesMap)};
 const ASSET_MANIFEST = ${JSON.stringify(assetManifest)};
 
 function notifyParent(level, message) {
@@ -205,40 +233,63 @@ async function boot() {
   }
 
   const registry = createDefaultNodeRegistry();
-  const scene = deserializeScene(SCENE_DATA, {
-    registry,
-    resolveScript: (scriptPath, data, baseNode) => {
-      const ScriptClass = SCRIPT_MAP[scriptPath];
-      if (!ScriptClass) {
-        notifyParent("warn", "スクリプトが解決できませんでした: " + scriptPath);
-        return;
-      }
-      const instance = new ScriptClass();
-      if (data.name) instance.name = data.name;
-      for (const tag of data.tags ?? []) {
-        instance.addTag(tag);
-      }
-      applyNodeProps(instance, data.props);
-      // 既存の描画・物理ノード（Shape2D / Sprite 等）に Node2D スクリプトを付けた場合は、
-      // 見た目が消えないよう元のノードの変換をリセットして子ノードとして引き継ぐ
-      if (
-        baseNode instanceof Node2D &&
-        instance instanceof Node2D &&
-        !(instance instanceof baseNode.constructor) &&
-        baseNode.type !== "Node2D"
-      ) {
-        baseNode.pos(0, 0);
-        baseNode.angle = 0;
-        baseNode.setScale(1, 1);
-        instance.add(baseNode);
-      }
-      return instance;
-    },
-  });
+  const buildScene = (targetData) =>
+    deserializeScene(targetData, {
+      registry,
+      resolveScript: (scriptPath, data, baseNode) => {
+        const ScriptClass = SCRIPT_MAP[scriptPath];
+        if (!ScriptClass) {
+          notifyParent("warn", "スクリプトが解決できませんでした: " + scriptPath);
+          return;
+        }
+        const instance = new ScriptClass();
+        if (data.name) instance.name = data.name;
+        for (const tag of data.tags ?? []) {
+          instance.addTag(tag);
+        }
+        applyNodeProps(instance, data.props);
+        // 既存の描画・物理ノード（Shape2D / Sprite 等）に Node2D スクリプトを付けた場合は、
+        // 見た目が消えないよう元のノードの変換をリセットして子ノードとして引き継ぐ
+        if (
+          baseNode instanceof Node2D &&
+          instance instanceof Node2D &&
+          !(instance instanceof baseNode.constructor) &&
+          baseNode.type !== "Node2D"
+        ) {
+          baseNode.pos(0, 0);
+          baseNode.angle = 0;
+          baseNode.setScale(1, 1);
+          instance.add(baseNode);
+        }
+        return instance;
+      },
+    });
 
-  game.start(scene);
+  let savedScene = buildScene(SCENE_DATA);
+  const resolveSceneData = (scenePath) => {
+    if (SCENES_MAP[scenePath]) return SCENES_MAP[scenePath];
+    const normalized = scenePath.replace(/^\\/+/, "");
+    if (SCENES_MAP[normalized]) return SCENES_MAP[normalized];
+    if (SCENES_MAP["scenes/" + normalized]) return SCENES_MAP["scenes/" + normalized];
+    if (!normalized.endsWith(".json") && SCENES_MAP["scenes/" + normalized + ".scene.json"]) {
+      return SCENES_MAP["scenes/" + normalized + ".scene.json"];
+    }
+    return null;
+  };
 
-  let savedScene = scene;
+  const changeScene = (scenePath) => {
+    const nextData = resolveSceneData(String(scenePath));
+    if (!nextData) {
+      notifyParent("error", "遷移先シーンが見つかりません: " + scenePath);
+      return;
+    }
+    const nextScene = buildScene(nextData);
+    savedScene = nextScene;
+    game.start(nextScene);
+  };
+  globalThis.changeScene = changeScene;
+
+  game.start(savedScene);
   window.addEventListener("message", (event) => {
     const msg = event.data;
     if (!msg || typeof msg !== "object") return;
