@@ -128,7 +128,7 @@
 - [x] 内蔵コードエディタ（Monaco Editor 組み込み、`koma` `.d.ts` 型補完、タブ切替・`Ctrl+S` 保存）
 - [x] 外部エディタ連携（Main プロセス File Watcher による変更監視・自動リロード通知）
 - [x] スクリプト公開プロパティのインスペクタ編集（プリミティブ初期値の抽出・`NodeData` 保存・実行時反映）
-- [ ] Phase 2 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+- [x] Phase 2 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 
 ---
 
