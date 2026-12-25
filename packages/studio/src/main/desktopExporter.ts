@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -6,7 +7,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { SceneData } from "koma";
 import type { DesktopExportResult } from "../shared/ipc.js";
-import { openProject } from "./projectService.js";
+import { openProject, resolveSafeProjectPath } from "./projectService.js";
 import { exportWebBuild } from "./runtimeBundler.js";
 
 const execFileAsync = promisify(execFile);
@@ -34,12 +35,22 @@ export async function prepareDesktopAppSource(
   projectDir: string,
   stageDir: string,
   overrideSceneData?: SceneData,
-): Promise<{ appName: string; packageName: string }> {
+): Promise<{ appName: string; packageName: string; iconPath?: string }> {
   const project = await openProject(projectDir);
   await exportWebBuild(projectDir, stageDir, overrideSceneData);
 
   const appName = sanitizeExecutableName(project.config.name);
   const packageName = sanitizePackageName(project.config.name);
+
+  let iconPath: string | undefined;
+  let windowIconRel: string | undefined;
+  if (project.config.icon) {
+    const candidate = resolveSafeProjectPath(projectDir, project.config.icon);
+    if (existsSync(candidate)) {
+      iconPath = candidate;
+      windowIconRel = project.config.icon.replace(/\\/g, "/");
+    }
+  }
 
   const mainJs = `const { app, BrowserWindow } = require("electron");
 const { join } = require("node:path");
@@ -51,6 +62,7 @@ function createWindow() {
     useContentSize: true,
     title: ${JSON.stringify(project.config.name)},
     autoHideMenuBar: true,
+    ${windowIconRel ? `icon: join(__dirname, ${JSON.stringify(windowIconRel)}),` : ""}
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -85,7 +97,7 @@ app.on("window-all-closed", () => {
   await writeFile(join(stageDir, "main.js"), mainJs, "utf8");
   await writeFile(join(stageDir, "package.json"), `${JSON.stringify(pkgJson, null, 2)}\n`, "utf8");
 
-  return { appName, packageName };
+  return { appName, packageName, iconPath };
 }
 
 /**
@@ -101,14 +113,26 @@ export async function exportDesktopBuild(
   const packagerTmpDir = await mkdtemp(join(tmpdir(), "koma-ep-tmp-"));
 
   try {
-    const { appName } = await prepareDesktopAppSource(projectDir, stageDir, overrideSceneData);
+    const { appName, iconPath } = await prepareDesktopAppSource(
+      projectDir,
+      stageDir,
+      overrideSceneData,
+    );
     const electronVersion = process.versions.electron || "35.0.0";
     const packagerPath = require.resolve("@electron/packager");
+    const packagerIcon =
+      iconPath &&
+      ((process.platform === "win32" && /\.ico$/i.test(iconPath)) ||
+        (process.platform === "darwin" && /\.icns$/i.test(iconPath)) ||
+        (process.platform === "linux" && /\.png$/i.test(iconPath)))
+        ? iconPath
+        : undefined;
     const optionsJson = JSON.stringify({
       dir: stageDir,
       out: targetOutDir,
       name: appName,
       electronVersion,
+      ...(packagerIcon ? { icon: packagerIcon } : {}),
       overwrite: true,
       quiet: true,
     });

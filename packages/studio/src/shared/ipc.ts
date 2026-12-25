@@ -11,6 +11,8 @@ export interface ProjectConfig {
   height: number;
   clearColor: string;
   entryScene: string;
+  /** 書き出し時のアプリアイコン相対パス（例: "assets/icon.ico" / "assets/icon.icns"） */
+  icon?: string;
 }
 
 /** プロジェクト内のファイル一覧スナップショット（プロジェクトルートからの相対パス） */

@@ -22,6 +22,7 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
   const [height, setHeight] = useState(600);
   const [clearColor, setClearColor] = useState("#1a1a2e");
   const [entryScene, setEntryScene] = useState("scenes/main.scene.json");
+  const [icon, setIcon] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
     setHeight(config.height);
     setClearColor(config.clearColor);
     setEntryScene(config.entryScene);
+    setIcon(config.icon ?? "");
   }, [isOpen, config]);
 
   if (!isOpen || !config || !projectDir) return null;
@@ -57,6 +59,7 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
       height: safeHeight,
       clearColor: clearColor.trim() || "#1a1a2e",
       entryScene,
+      icon: icon.trim() || undefined,
     };
 
     setSaving(true);
@@ -146,6 +149,24 @@ export function ProjectSettingsModal({ isOpen, onClose }: ProjectSettingsModalPr
                     {s}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">アイコン</span>
+              <select
+                className="select"
+                value={icon}
+                onChange={(e) => setIcon(e.target.value)}
+                title="Windows: .ico / macOS: .icns 推奨"
+              >
+                <option value="">（デフォルト）</option>
+                {files.assets
+                  .filter((a) => /\.(ico|icns|png)$/i.test(a))
+                  .map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>
