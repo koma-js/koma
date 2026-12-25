@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import * as esbuild from "esbuild";
 import type { NodeData, SceneData } from "koma";
 import type { KomaTypeLib, ProjectConfig, WebExportResult } from "../shared/ipc.js";
 import { listProjectFiles, loadScene, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
@@ -28,16 +27,33 @@ export function resolveUnpackedPath(targetPath: string): string {
  */
 export function ensureEsbuildBinaryPath(): void {
   if (process.env["ESBUILD_BINARY_PATH"]) return;
+  const binRel = process.platform === "win32" ? "esbuild.exe" : "bin/esbuild";
   try {
+    const esbuildPkgPath = studioRequire.resolve("esbuild/package.json");
+    const esbuildRequire = createRequire(esbuildPkgPath);
     const pkgName = `@esbuild/${process.platform}-${process.arch}/package.json`;
-    const pkgPath = studioRequire.resolve(pkgName);
-    const binRel = process.platform === "win32" ? "esbuild.exe" : "bin/esbuild";
+    const pkgPath = esbuildRequire.resolve(pkgName);
     const candidate = resolveUnpackedPath(join(dirname(pkgPath), binRel));
     if (candidate !== join(dirname(pkgPath), binRel) && existsSync(candidate)) {
       process.env["ESBUILD_BINARY_PATH"] = candidate;
+      return;
     }
   } catch {
-    // 開発環境や通常の node_modules 解決で動作する場合は無視
+    // fallback へ進む
+  }
+
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (resourcesPath) {
+    const fallback = join(
+      resourcesPath,
+      "app.asar.unpacked",
+      "node_modules",
+      `@esbuild/${process.platform}-${process.arch}`,
+      binRel,
+    );
+    if (existsSync(fallback)) {
+      process.env["ESBUILD_BINARY_PATH"] = fallback;
+    }
   }
 }
 
@@ -407,7 +423,9 @@ boot().catch((err) => {
 });
 `;
 
+  // esbuild は初回インポート時に ESBUILD_BINARY_PATH を読み込むため、必ず動的 import より先に設定する
   ensureEsbuildBinaryPath();
+  const esbuild = await import("esbuild");
   const result = await esbuild.build({
     stdin: {
       contents: entrySource,
