@@ -8,6 +8,14 @@ import { listProjectFiles, loadScene, openProject, resolveAssetDataUrl, resolveS
 
 /** Studio が参照できる `koma` パッケージのルートディレクトリを探索する */
 export function resolveKomaRoot(): string {
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (resourcesPath) {
+    const packagedCandidate = join(resourcesPath, "koma");
+    if (existsSync(join(packagedCandidate, "dist/index.js"))) {
+      return packagedCandidate;
+    }
+  }
+
   let curr = import.meta.dirname;
   for (let i = 0; i < 8; i++) {
     const nmCandidate = join(curr, "node_modules/koma");
