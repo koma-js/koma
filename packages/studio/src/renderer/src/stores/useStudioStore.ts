@@ -12,6 +12,7 @@ import {
 } from "../types/editor.js";
 
 export type StudioMode = "edit" | "play";
+export type NodeDropPosition = "inside" | "before" | "after";
 export type StudioLogLevel = "info" | "warn" | "error";
 
 export interface StudioLogEntry {
@@ -51,6 +52,7 @@ export interface StudioState {
   deleteNode: (editorId: string) => void;
   duplicateNode: (editorId: string) => void;
   moveNodeOrder: (editorId: string, direction: "up" | "down") => void;
+  moveNode: (nodeId: string, targetId: string, position: NodeDropPosition) => void;
   updateNodeMeta: (
     editorId: string,
     patch: { name?: string; tags?: string[]; script?: string | undefined },
@@ -128,6 +130,37 @@ function duplicateInTree(
   let changed = false;
   const nextChildren = node.children.map((child) => {
     const updated = duplicateInTree(child, targetId, duplicated);
+    if (updated !== child) changed = true;
+    return updated;
+  });
+  return changed ? { ...node, children: nextChildren } : node;
+}
+
+function isDescendantInTree(node: EditorNode, targetId: string): boolean {
+  for (const child of node.children) {
+    if (child.editorId === targetId || isDescendantInTree(child, targetId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function insertRelativeInTree(
+  node: EditorNode,
+  targetId: string,
+  inserted: EditorNode,
+  position: "before" | "after",
+): EditorNode {
+  const idx = node.children.findIndex((c) => c.editorId === targetId);
+  if (idx !== -1) {
+    const next = [...node.children];
+    next.splice(position === "before" ? idx : idx + 1, 0, inserted);
+    return { ...node, children: next };
+  }
+
+  let changed = false;
+  const nextChildren = node.children.map((child) => {
+    const updated = insertRelativeInTree(child, targetId, inserted, position);
     if (updated !== child) changed = true;
     return updated;
   });
@@ -258,6 +291,32 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         future: [],
       });
     }
+  },
+
+  moveNode: (nodeId, targetId, position) => {
+    const { rootNode, selectedNodeId, past } = get();
+    if (!rootNode || nodeId === rootNode.editorId || nodeId === targetId) return;
+    if (position !== "inside" && targetId === rootNode.editorId) return;
+
+    const moving = findEditorNode(rootNode, nodeId);
+    if (!moving || isDescendantInTree(moving, targetId)) return;
+
+    const removedRoot = removeEditorNode(rootNode, nodeId);
+    const nextRoot =
+      position === "inside"
+        ? mapEditorTree(removedRoot, targetId, (parent) => ({
+            ...parent,
+            children: [...parent.children, moving],
+          }))
+        : insertRelativeInTree(removedRoot, targetId, moving, position);
+
+    set({
+      rootNode: nextRoot,
+      selectedNodeId: nodeId,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
   },
 
   updateNodeMeta: (editorId, patch) => {

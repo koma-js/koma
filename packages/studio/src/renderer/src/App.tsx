@@ -16,10 +16,12 @@ export function App(): ReactNode {
   const projectDir = useStudioStore((s) => s.projectDir);
   const scenePath = useStudioStore((s) => s.scenePath);
   const rootNode = useStudioStore((s) => s.rootNode);
+  const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const mode = useStudioStore((s) => s.mode);
   const markSaved = useStudioStore((s) => s.markSaved);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
+  const duplicateNode = useStudioStore((s) => s.duplicateNode);
   const addLog = useStudioStore((s) => s.addLog);
 
   const handleSave = useCallback(async (): Promise<void> => {
@@ -58,11 +60,14 @@ export function App(): ReactNode {
       } else if (key === "y" || (key === "z" && e.shiftKey)) {
         e.preventDefault();
         redo();
+      } else if (key === "d" && selectedNodeId && rootNode && selectedNodeId !== rootNode.editorId) {
+        e.preventDefault();
+        duplicateNode(selectedNodeId);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, mode, undo, redo]);
+  }, [handleSave, mode, undo, redo, duplicateNode, selectedNodeId, rootNode]);
 
   if (!projectDir || !rootNode) {
     return <WelcomeScreen />;

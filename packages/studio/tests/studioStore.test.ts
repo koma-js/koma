@@ -119,5 +119,55 @@ describe("studio/useStudioStore", () => {
     useStudioStore.getState().updateNodeProps(node.editorId, { y: 200 });
     expect(useStudioStore.getState().future).toHaveLength(0);
   });
+
+  it("moveNode で親子移動（inside）と兄弟並び替え（before/after）ができ、循環移動は拒否される", () => {
+    const store = useStudioStore.getState();
+    store.setLoadedProject({
+      projectDir: "/tmp/demo",
+      config: {
+        formatVersion: 1,
+        name: "demo",
+        width: 800,
+        height: 600,
+        clearColor: "#1a1a2e",
+        entryScene: "scenes/main.scene.json",
+      },
+      scenePath: "scenes/main.scene.json",
+      sceneData: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: { type: "Scene", name: "MainScene", children: [] },
+      },
+      files: { scenes: ["scenes/main.scene.json"], scripts: [], assets: [] },
+    });
+
+    const rootId = useStudioStore.getState().rootNode!.editorId;
+    const nodeA = useStudioStore.getState().addNode(rootId, "Node2D")!;
+    const nodeB = useStudioStore.getState().addNode(rootId, "Sprite")!;
+    const childOfA = useStudioStore.getState().addNode(nodeA.editorId, "Collider2D")!;
+
+    // nodeB を nodeA の子として移動（inside）
+    useStudioStore.getState().moveNode(nodeB.editorId, nodeA.editorId, "inside");
+    expect(useStudioStore.getState().rootNode?.children).toHaveLength(1);
+    expect(useStudioStore.getState().rootNode?.children[0]?.children).toHaveLength(2);
+    expect(useStudioStore.getState().rootNode?.children[0]?.children[1]?.editorId).toBe(
+      nodeB.editorId,
+    );
+
+    // nodeB を childOfA の前に移動（before）
+    useStudioStore.getState().moveNode(nodeB.editorId, childOfA.editorId, "before");
+    expect(useStudioStore.getState().rootNode?.children[0]?.children[0]?.editorId).toBe(
+      nodeB.editorId,
+    );
+
+    // 自分自身の子孫（nodeA -> childOfA）への循環移動は無視される
+    useStudioStore.getState().moveNode(nodeA.editorId, childOfA.editorId, "inside");
+    expect(useStudioStore.getState().rootNode?.children[0]?.editorId).toBe(nodeA.editorId);
+
+    // Undo で直前の状態に戻せる
+    useStudioStore.getState().undo();
+    expect(useStudioStore.getState().rootNode?.children[0]?.children[1]?.editorId).toBe(
+      nodeB.editorId,
+    );
+  });
 });
 
