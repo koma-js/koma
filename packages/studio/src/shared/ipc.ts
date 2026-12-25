@@ -1,4 +1,4 @@
-import type { SceneData } from "koma";
+import type { NodeData, SceneData } from "koma";
 
 /** `koma.project.json` の現行フォーマットバージョン */
 export const PROJECT_FORMAT_VERSION = 1 as const;
@@ -18,6 +18,7 @@ export interface ProjectFilesSnapshot {
   scenes: string[];
   scripts: string[];
   assets: string[];
+  prefabs?: string[];
 }
 
 /** 読み込み済みプロジェクト一式 */
@@ -56,6 +57,8 @@ export const IPC_CHANNELS = {
   CREATE_SCENE: "studio:create-scene",
   LOAD_SCENE: "studio:load-scene",
   SAVE_SCENE: "studio:save-scene",
+  SAVE_PREFAB: "studio:save-prefab",
+  LOAD_PREFAB: "studio:load-prefab",
   LIST_PROJECT_FILES: "studio:list-project-files",
   IMPORT_ASSET: "studio:import-asset",
   CREATE_SCRIPT: "studio:create-script",
@@ -86,6 +89,8 @@ export interface StudioBridgeApi {
   createScene(projectDir: string, sceneName: string): Promise<string>;
   loadScene(projectDir: string, relativePath: string): Promise<SceneData>;
   saveScene(projectDir: string, relativePath: string, sceneData: SceneData): Promise<void>;
+  savePrefab(projectDir: string, prefabName: string, nodeData: NodeData): Promise<string>;
+  loadPrefab(projectDir: string, relativePath: string): Promise<NodeData>;
   listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;
   importAsset(projectDir: string): Promise<string | null>;
   createScript(projectDir: string, className: string): Promise<string>;

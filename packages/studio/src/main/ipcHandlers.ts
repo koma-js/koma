@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
-import type { SceneData } from "koma";
+import type { NodeData, SceneData } from "koma";
 import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
 import { exportDesktopBuild } from "./desktopExporter.js";
 import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
@@ -9,10 +9,12 @@ import {
   createScriptFile,
   importAssetFile,
   listProjectFiles,
+  loadPrefabFile,
   loadScene,
   openProject,
   readProjectTextFile,
   resolveAssetDataUrl,
+  savePrefabFile,
   saveProjectConfig,
   saveScene,
   writeProjectTextFile,
@@ -68,6 +70,18 @@ export function registerIpcHandlers(): void {
     IPC_CHANNELS.SAVE_SCENE,
     async (_event, projectDir: string, relativePath: string, sceneData: SceneData) =>
       saveScene(projectDir, relativePath, sceneData),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.SAVE_PREFAB,
+    async (_event, projectDir: string, prefabName: string, nodeData: NodeData) =>
+      savePrefabFile(projectDir, prefabName, nodeData),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.LOAD_PREFAB,
+    async (_event, projectDir: string, relativePath: string) =>
+      loadPrefabFile(projectDir, relativePath),
   );
 
   ipcMain.handle(IPC_CHANNELS.LIST_PROJECT_FILES, async (_event, projectDir: string) =>

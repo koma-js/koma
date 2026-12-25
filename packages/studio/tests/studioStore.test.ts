@@ -205,5 +205,38 @@ describe("studio/useStudioStore", () => {
     expect(useStudioStore.getState().isDirty).toBe(false);
     expect(useStudioStore.getState().past).toHaveLength(0);
   });
+
+  it("instantiateNodeData でプレハブの NodeData を新しい editorId 付きで配置できる", () => {
+    const store = useStudioStore.getState();
+    store.setLoadedProject({
+      projectDir: "/tmp/demo",
+      config: {
+        formatVersion: 1,
+        name: "demo",
+        width: 800,
+        height: 600,
+        clearColor: "#1a1a2e",
+        entryScene: "scenes/main.scene.json",
+      },
+      scenePath: "scenes/main.scene.json",
+      sceneData: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: { type: "Scene", name: "MainScene", children: [] },
+      },
+      files: { scenes: ["scenes/main.scene.json"], scripts: [], assets: [], prefabs: [] },
+    });
+
+    const rootId = useStudioStore.getState().rootNode!.editorId;
+    const placed = useStudioStore.getState().instantiateNodeData(rootId, {
+      type: "Shape2D",
+      name: "Coin",
+      props: { x: 50, y: 80 },
+      children: [{ type: "Collider2D", name: "Hitbox" }],
+    });
+    expect(placed).not.toBeNull();
+    expect(useStudioStore.getState().rootNode?.children).toHaveLength(1);
+    expect(useStudioStore.getState().rootNode?.children[0]?.children).toHaveLength(1);
+    expect(useStudioStore.getState().selectedNodeId).toBe(placed!.editorId);
+  });
 });
 

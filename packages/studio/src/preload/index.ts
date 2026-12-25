@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { SceneData } from "koma";
+import type { NodeData, SceneData } from "koma";
 import { IPC_CHANNELS, type ProjectConfig, type StudioBridgeApi } from "../shared/ipc.js";
 
 // contextBridge 経由でレンダラーへ型付き IPC API を公開する
@@ -19,6 +19,10 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.LOAD_SCENE, projectDir, relativePath),
   saveScene: (projectDir: string, relativePath: string, sceneData: SceneData) =>
     ipcRenderer.invoke(IPC_CHANNELS.SAVE_SCENE, projectDir, relativePath, sceneData),
+  savePrefab: (projectDir: string, prefabName: string, nodeData: NodeData) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SAVE_PREFAB, projectDir, prefabName, nodeData),
+  loadPrefab: (projectDir: string, relativePath: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.LOAD_PREFAB, projectDir, relativePath),
   listProjectFiles: (projectDir: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.LIST_PROJECT_FILES, projectDir),
   importAsset: (projectDir: string) =>
