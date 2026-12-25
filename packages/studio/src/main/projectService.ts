@@ -238,6 +238,40 @@ export default class ${className} extends Node2D {
   return relPath;
 }
 
+/** `scenes/<SceneName>.scene.json` の新規シーンファイルを生成する */
+export async function createSceneFile(
+  projectDir: string,
+  rawSceneName: string,
+): Promise<string> {
+  const sceneName = rawSceneName
+    .trim()
+    .replace(/\.scene\.json$/i, "")
+    .replace(/\.json$/i, "");
+  if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(sceneName)) {
+    throw new Error(
+      `シーン名は英数字・アンダースコア・ハイフンのみ使用できます: "${rawSceneName}"`,
+    );
+  }
+
+  const relPath = `scenes/${sceneName}.scene.json`;
+  const target = resolveSafeProjectPath(projectDir, relPath);
+  if (existsSync(target)) {
+    throw new Error(`同名のシーンが既に存在します: "${relPath}"`);
+  }
+
+  const initialScene: SceneData = {
+    formatVersion: SCENE_FORMAT_VERSION,
+    root: {
+      type: "Scene",
+      name: sceneName,
+      children: [],
+    },
+  };
+  await mkdir(join(projectDir, "scenes"), { recursive: true });
+  await writeFile(target, `${JSON.stringify(initialScene, null, 2)}\n`, "utf8");
+  return relPath;
+}
+
 /** プロジェクト内のテキストファイルを読み込む */
 export async function readProjectTextFile(
   projectDir: string,

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createProject, createScriptFile } from "../src/main/projectService.js";
+import { createProject, createSceneFile, createScriptFile } from "../src/main/projectService.js";
 import {
   buildPreviewHtml,
   collectKomaTypeDefinitions,
@@ -105,6 +105,30 @@ describe("studio/runtimeBundler", () => {
     const paths = libs.map((l) => l.filePath);
     expect(paths).toContain("file:///node_modules/koma/package.json");
     expect(paths).toContain("file:///node_modules/koma/dist/index.d.ts");
+    expect(paths).toContain("file:///node_modules/@koma/studio-runtime.d.ts");
+  });
+
+  it("複数シーンのバンドルと changeScene ランタイム関数の埋め込みができる", async () => {
+    const project = await createProject(workDir, "multi-scene");
+    const stage2Script = await createScriptFile(project.projectDir, "Stage2Controller");
+    const stage2Rel = await createSceneFile(project.projectDir, "stage2");
+    await writeFile(
+      join(project.projectDir, stage2Rel),
+      JSON.stringify({
+        formatVersion: 1,
+        root: {
+          type: "Scene",
+          name: "stage2",
+          children: [{ type: "Node2D", name: "Ctrl", script: stage2Script }],
+        },
+      }),
+      "utf-8",
+    );
+
+    const html = await buildPreviewHtml(project.projectDir, project.sceneData, false);
+    expect(html).toContain("scenes/stage2.scene.json");
+    expect(html).toContain("scripts/Stage2Controller.ts");
+    expect(html).toContain("changeScene");
   });
 });
 

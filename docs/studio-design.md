@@ -116,7 +116,12 @@ my-game/
 
 ### 5.3 書き出し（配布）
 1. **Web（HTML5）書き出し【最優先】**: `index.html` ＋ バンドル済み JS ＋ `scenes/` ＋ `assets/` 一式を出力し、GitHub Pages や itch.io 等へすぐ公開できるようにする。
-2. **デスクトップアプリ書き出し【将来対応】**: Web 出力物を Electron 等でパッケージングし、Windows（`.exe`）/ macOS（`.app`）向けに書き出せるようにする。
+2. **デスクトップアプリ書き出し（Phase 3）**: Web 出力物を薄い Electron ランナー（`main.js` + `package.json`）に同梱し、`@electron/packager` を用いて Windows（`.exe` 入りフォルダ）/ macOS（`.app`）の実行可能パッケージとして書き出す。
+
+### 5.4 マルチシーン切替支援・プロジェクト設定（Phase 3）
+- **シーン作成・切替**: `CREATE_SCENE` IPC により `scenes/<name>.scene.json` を新規作成し、下パネルの `SCENES` 一覧から編集シーンを切り替えられる（未保存変更がある場合は確認）。
+- **プロジェクト設定**: モーダル UI から `koma.project.json` の `name` / `width` / `height` / `clearColor` / `entryScene` を編集・保存する。
+- **ランタイムシーン遷移**: `bundleGameScript` がプロジェクト内の全 `scenes/*.scene.json` と参照スクリプトを `SCENES_MAP` として一括バンドルし、`changeScene(scenePath: string)`（`globalThis` 公開＋Monaco 型定義提供）を通じてスクリプトから別シーンへ遷移できるようにする。
 
 ---
 

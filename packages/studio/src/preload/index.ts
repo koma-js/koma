@@ -13,6 +13,8 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.OPEN_PROJECT, projectDir),
   saveProjectConfig: (projectDir: string, config: ProjectConfig) =>
     ipcRenderer.invoke(IPC_CHANNELS.SAVE_PROJECT_CONFIG, projectDir, config),
+  createScene: (projectDir: string, sceneName: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CREATE_SCENE, projectDir, sceneName),
   loadScene: (projectDir: string, relativePath: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.LOAD_SCENE, projectDir, relativePath),
   saveScene: (projectDir: string, relativePath: string, sceneData: SceneData) =>
@@ -33,6 +35,8 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.BUNDLE_PREVIEW, projectDir, sceneData, debug),
   exportWebBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
     ipcRenderer.invoke(IPC_CHANNELS.EXPORT_WEB_BUILD, projectDir, outDir, sceneData),
+  exportDesktopBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
+    ipcRenderer.invoke(IPC_CHANNELS.EXPORT_DESKTOP_BUILD, projectDir, outDir, sceneData),
   getKomaTypes: () => ipcRenderer.invoke(IPC_CHANNELS.GET_KOMA_TYPES),
   watchProject: (projectDir) => ipcRenderer.invoke(IPC_CHANNELS.WATCH_PROJECT, projectDir),
   unwatchProject: () => ipcRenderer.invoke(IPC_CHANNELS.UNWATCH_PROJECT),

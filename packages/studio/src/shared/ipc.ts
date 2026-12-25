@@ -35,6 +35,12 @@ export interface WebExportResult {
   exportedFiles: string[];
 }
 
+/** デスクトップアプリ書き出し結果サマリー */
+export interface DesktopExportResult {
+  outDir: string;
+  appPaths: string[];
+}
+
 /** Monaco Editor 登録用の koma 型定義ファイル */
 export interface KomaTypeLib {
   filePath: string;
@@ -47,6 +53,7 @@ export const IPC_CHANNELS = {
   CREATE_PROJECT: "studio:create-project",
   OPEN_PROJECT: "studio:open-project",
   SAVE_PROJECT_CONFIG: "studio:save-project-config",
+  CREATE_SCENE: "studio:create-scene",
   LOAD_SCENE: "studio:load-scene",
   SAVE_SCENE: "studio:save-scene",
   LIST_PROJECT_FILES: "studio:list-project-files",
@@ -57,6 +64,7 @@ export const IPC_CHANNELS = {
   RESOLVE_ASSET_DATA_URL: "studio:resolve-asset-data-url",
   BUNDLE_PREVIEW: "studio:bundle-preview",
   EXPORT_WEB_BUILD: "studio:export-web-build",
+  EXPORT_DESKTOP_BUILD: "studio:export-desktop-build",
   GET_KOMA_TYPES: "studio:get-koma-types",
   WATCH_PROJECT: "studio:watch-project",
   UNWATCH_PROJECT: "studio:unwatch-project",
@@ -75,6 +83,7 @@ export interface StudioBridgeApi {
   createProject(parentDir: string, projectName: string): Promise<LoadedProject>;
   openProject(projectDir: string): Promise<LoadedProject>;
   saveProjectConfig(projectDir: string, config: ProjectConfig): Promise<void>;
+  createScene(projectDir: string, sceneName: string): Promise<string>;
   loadScene(projectDir: string, relativePath: string): Promise<SceneData>;
   saveScene(projectDir: string, relativePath: string, sceneData: SceneData): Promise<void>;
   listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;
@@ -89,6 +98,11 @@ export interface StudioBridgeApi {
     outDir: string,
     sceneData?: SceneData,
   ): Promise<WebExportResult>;
+  exportDesktopBuild(
+    projectDir: string,
+    outDir: string,
+    sceneData?: SceneData,
+  ): Promise<DesktopExportResult>;
   getKomaTypes(): Promise<KomaTypeLib[]>;
   watchProject(projectDir: string): Promise<void>;
   unwatchProject(): Promise<void>;

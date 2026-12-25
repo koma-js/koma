@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   createProject,
+  createSceneFile,
   createScriptFile,
   importAssetFile,
   listProjectFiles,
@@ -70,6 +71,18 @@ describe("studio/projectService", () => {
     const project = await createProject(workDir, "safe");
     expect(() => resolveSafeProjectPath(project.projectDir, "../outside.txt")).toThrow();
     await expect(createScriptFile(project.projectDir, "123Invalid")).rejects.toThrow();
+  });
+
+  it("createSceneFile で新規シーンを作成し、重複や不正名を拒否する", async () => {
+    const project = await createProject(workDir, "scenes-demo");
+    const rel = await createSceneFile(project.projectDir, "stage1");
+    expect(rel).toBe("scenes/stage1.scene.json");
+
+    const files = await listProjectFiles(project.projectDir);
+    expect(files.scenes).toContain("scenes/stage1.scene.json");
+
+    await expect(createSceneFile(project.projectDir, "stage1")).rejects.toThrow();
+    await expect(createSceneFile(project.projectDir, "bad/name")).rejects.toThrow();
   });
 });
 

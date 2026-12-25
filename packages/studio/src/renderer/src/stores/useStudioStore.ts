@@ -1,3 +1,4 @@
+import type { SceneData } from "koma";
 import { create } from "zustand";
 import type { LoadedProject, ProjectConfig, ProjectFilesSnapshot } from "../../../shared/ipc.js";
 import {
@@ -54,6 +55,8 @@ export interface StudioState {
   activeCenterTab: string;
 
   setLoadedProject: (loaded: LoadedProject) => void;
+  setLoadedScene: (scenePath: string, sceneData: SceneData) => void;
+  setConfig: (config: ProjectConfig) => void;
   closeProject: () => void;
   selectNode: (editorId: string | null) => void;
   addNode: (parentId: string, nodeType: CreatableNodeType) => EditorNode | null;
@@ -235,6 +238,27 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         createLogEntry("info", `プロジェクト "${loaded.config.name}" を読み込みました。`),
       ],
     }));
+  },
+
+  setLoadedScene: (scenePath, sceneData) => {
+    const root = toEditorNode(sceneData.root);
+    const firstChild = root.children[0] ?? root;
+    set({
+      scenePath,
+      rootNode: root,
+      selectedNodeId: firstChild.editorId,
+      isDirty: false,
+      mode: "edit",
+      isPaused: false,
+      past: [],
+      future: [],
+      pendingHistorySnapshot: null,
+      activeCenterTab: "viewport",
+    });
+  },
+
+  setConfig: (config) => {
+    set({ config });
   },
 
   closeProject: () =>
