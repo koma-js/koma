@@ -1,10 +1,45 @@
 import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 import * as esbuild from "esbuild";
 import type { NodeData, SceneData } from "koma";
 import type { KomaTypeLib, ProjectConfig, WebExportResult } from "../shared/ipc.js";
 import { listProjectFiles, loadScene, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
+
+const studioRequire = createRequire(import.meta.url);
+
+/**
+ * `app.asar` パスを `app.asar.unpacked` へ変換する（該当ファイルが存在する場合）
+ */
+export function resolveUnpackedPath(targetPath: string): string {
+  if (targetPath.includes("app.asar") && !targetPath.includes("app.asar.unpacked")) {
+    const unpacked = targetPath.replace(/app\.asar(?=[\\/]|$)/, "app.asar.unpacked");
+    if (existsSync(unpacked)) {
+      return unpacked;
+    }
+  }
+  return targetPath;
+}
+
+/**
+ * パッケージング済み Electron アプリ内でも `esbuild` バイナリを起動できるよう
+ * `ESBUILD_BINARY_PATH` を `app.asar.unpacked` 側へ設定する
+ */
+export function ensureEsbuildBinaryPath(): void {
+  if (process.env["ESBUILD_BINARY_PATH"]) return;
+  try {
+    const pkgName = `@esbuild/${process.platform}-${process.arch}/package.json`;
+    const pkgPath = studioRequire.resolve(pkgName);
+    const binRel = process.platform === "win32" ? "esbuild.exe" : "bin/esbuild";
+    const candidate = resolveUnpackedPath(join(dirname(pkgPath), binRel));
+    if (candidate !== join(dirname(pkgPath), binRel) && existsSync(candidate)) {
+      process.env["ESBUILD_BINARY_PATH"] = candidate;
+    }
+  } catch {
+    // 開発環境や通常の node_modules 解決で動作する場合は無視
+  }
+}
 
 /** Studio が参照できる `koma` パッケージのルートディレクトリを探索する */
 export function resolveKomaRoot(): string {
@@ -372,6 +407,7 @@ boot().catch((err) => {
 });
 `;
 
+  ensureEsbuildBinaryPath();
   const result = await esbuild.build({
     stdin: {
       contents: entrySource,

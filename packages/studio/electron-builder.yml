@@ -1,5 +1,6 @@
 appId: dev.komajs.studio
 productName: koma Studio
+executableName: koma-studio
 copyright: Copyright © 2026 koma-js
 directories:
   output: release
@@ -7,9 +8,9 @@ files:
   - out/**/*
   - package.json
 asarUnpack:
-  - node_modules/esbuild/**
-  - node_modules/@esbuild/**
-  - node_modules/@electron/packager/**
+  - "**/esbuild/**"
+  - "**/@esbuild/**"
+  - "**/@electron/packager/**"
 extraResources:
   - from: ../koma/dist
     to: koma/dist
