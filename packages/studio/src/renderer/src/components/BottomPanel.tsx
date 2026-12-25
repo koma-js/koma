@@ -6,14 +6,18 @@ import { useStudioStore } from "../stores/useStudioStore.js";
  */
 export function BottomPanel(): ReactNode {
   const projectDir = useStudioStore((s) => s.projectDir);
+  const scenePath = useStudioStore((s) => s.scenePath);
+  const isDirty = useStudioStore((s) => s.isDirty);
   const files = useStudioStore((s) => s.files);
   const logs = useStudioStore((s) => s.logs);
   const setFiles = useStudioStore((s) => s.setFiles);
+  const setLoadedScene = useStudioStore((s) => s.setLoadedScene);
   const openScriptTab = useStudioStore((s) => s.openScriptTab);
   const addLog = useStudioStore((s) => s.addLog);
   const clearLogs = useStudioStore((s) => s.clearLogs);
 
   const [tab, setTab] = useState<"assets" | "console">("assets");
+  const [sceneName, setSceneName] = useState("stage1");
   const [scriptName, setScriptName] = useState("Player");
 
   const handleImportAsset = async (): Promise<void> => {
@@ -48,6 +52,42 @@ export function BottomPanel(): ReactNode {
     try {
       const content = await window.studioApi.readTextFile(projectDir, scriptPath);
       openScriptTab(scriptPath, content);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleSwitchScene = async (targetScenePath: string): Promise<void> => {
+    if (!projectDir || !window.studioApi || targetScenePath === scenePath) return;
+    if (
+      isDirty &&
+      !window.confirm("未保存のシーン変更があります。保存せずに別シーンへ切り替えますか？")
+    ) {
+      return;
+    }
+    try {
+      const sceneData = await window.studioApi.loadScene(projectDir, targetScenePath);
+      setLoadedScene(targetScenePath, sceneData);
+      addLog("info", `シーンを切り替えました: ${targetScenePath}`);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCreateScene = async (): Promise<void> => {
+    if (!projectDir || !window.studioApi || !sceneName.trim()) return;
+    try {
+      const added = await window.studioApi.createScene(projectDir, sceneName);
+      const nextFiles = await window.studioApi.listProjectFiles(projectDir);
+      setFiles(nextFiles);
+      addLog("info", `シーンを作成しました: ${added}`);
+      if (
+        !isDirty ||
+        window.confirm("未保存のシーン変更があります。保存せずに新しいシーンへ切り替えますか？")
+      ) {
+        const sceneData = await window.studioApi.loadScene(projectDir, added);
+        setLoadedScene(added, sceneData);
+      }
     } catch (err) {
       addLog("error", err instanceof Error ? err.message : String(err));
     }
@@ -100,12 +140,55 @@ export function BottomPanel(): ReactNode {
         {tab === "assets" ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
             <div>
-              <div className="inspector-section-title">Scenes</div>
-              {files.scenes.map((f) => (
-                <div key={f} style={{ padding: "2px 0" }}>
-                  {f}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "6px",
+                  marginBottom: "4px",
+                }}
+              >
+                <div className="inspector-section-title" style={{ marginBottom: 0 }}>
+                  Scenes（クリックで切替）
                 </div>
-              ))}
+                <div style={{ display: "flex", gap: "4px" }}>
+                  <input
+                    className="input"
+                    style={{ width: "90px", padding: "2px 6px", fontSize: "12px" }}
+                    value={sceneName}
+                    onChange={(e) => setSceneName(e.target.value)}
+                    placeholder="stage1"
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "2px 6px", fontSize: "12px" }}
+                    onClick={() => void handleCreateScene()}
+                  >
+                    + シーン作成
+                  </button>
+                </div>
+              </div>
+              {files.scenes.map((f) => {
+                const isActive = f === scenePath;
+                return (
+                  <div
+                    key={f}
+                    onClick={() => void handleSwitchScene(f)}
+                    style={{
+                      padding: "2px 4px",
+                      cursor: isActive ? "default" : "pointer",
+                      borderRadius: "3px",
+                      color: isActive ? "var(--text-primary)" : "var(--accent)",
+                      fontWeight: isActive ? 600 : 400,
+                    }}
+                    title={isActive ? "現在編集中のシーン" : "このシーンに切り替える"}
+                  >
+                    {f} {isActive ? "(編集中)" : ""}
+                  </div>
+                );
+              })}
             </div>
             <div>
               <div className="inspector-section-title">Scripts（クリックで編集）</div>

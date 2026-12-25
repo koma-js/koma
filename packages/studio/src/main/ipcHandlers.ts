@@ -4,6 +4,7 @@ import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
 import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
 import {
   createProject,
+  createSceneFile,
   createScriptFile,
   importAssetFile,
   listProjectFiles,
@@ -54,6 +55,12 @@ export function registerIpcHandlers(): void {
     IPC_CHANNELS.LOAD_SCENE,
     async (_event, projectDir: string, relativePath: string) =>
       loadScene(projectDir, relativePath),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.CREATE_SCENE,
+    async (_event, projectDir: string, sceneName: string) =>
+      createSceneFile(projectDir, sceneName),
   );
 
   ipcMain.handle(

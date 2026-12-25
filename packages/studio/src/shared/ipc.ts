@@ -47,6 +47,7 @@ export const IPC_CHANNELS = {
   CREATE_PROJECT: "studio:create-project",
   OPEN_PROJECT: "studio:open-project",
   SAVE_PROJECT_CONFIG: "studio:save-project-config",
+  CREATE_SCENE: "studio:create-scene",
   LOAD_SCENE: "studio:load-scene",
   SAVE_SCENE: "studio:save-scene",
   LIST_PROJECT_FILES: "studio:list-project-files",
@@ -75,6 +76,7 @@ export interface StudioBridgeApi {
   createProject(parentDir: string, projectName: string): Promise<LoadedProject>;
   openProject(projectDir: string): Promise<LoadedProject>;
   saveProjectConfig(projectDir: string, config: ProjectConfig): Promise<void>;
+  createScene(projectDir: string, sceneName: string): Promise<string>;
   loadScene(projectDir: string, relativePath: string): Promise<SceneData>;
   saveScene(projectDir: string, relativePath: string, sceneData: SceneData): Promise<void>;
   listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;

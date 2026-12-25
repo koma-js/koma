@@ -169,5 +169,41 @@ describe("studio/useStudioStore", () => {
       nodeB.editorId,
     );
   });
+
+  it("setLoadedScene でシーンを切り替え、履歴と dirty 状態がリセットされる", () => {
+    const store = useStudioStore.getState();
+    store.setLoadedProject({
+      projectDir: "/tmp/demo",
+      config: {
+        formatVersion: 1,
+        name: "demo",
+        width: 800,
+        height: 600,
+        clearColor: "#1a1a2e",
+        entryScene: "scenes/main.scene.json",
+      },
+      scenePath: "scenes/main.scene.json",
+      sceneData: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: { type: "Scene", name: "MainScene", children: [] },
+      },
+      files: { scenes: ["scenes/main.scene.json", "scenes/stage2.scene.json"], scripts: [], assets: [] },
+    });
+
+    const rootId = useStudioStore.getState().rootNode!.editorId;
+    useStudioStore.getState().addNode(rootId, "Node2D");
+    expect(useStudioStore.getState().isDirty).toBe(true);
+    expect(useStudioStore.getState().past).toHaveLength(1);
+
+    useStudioStore.getState().setLoadedScene("scenes/stage2.scene.json", {
+      formatVersion: SCENE_FORMAT_VERSION,
+      root: { type: "Scene", name: "stage2", children: [] },
+    });
+
+    expect(useStudioStore.getState().scenePath).toBe("scenes/stage2.scene.json");
+    expect(useStudioStore.getState().rootNode?.name).toBe("stage2");
+    expect(useStudioStore.getState().isDirty).toBe(false);
+    expect(useStudioStore.getState().past).toHaveLength(0);
+  });
 });
 

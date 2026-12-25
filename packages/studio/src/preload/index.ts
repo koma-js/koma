@@ -13,6 +13,8 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.OPEN_PROJECT, projectDir),
   saveProjectConfig: (projectDir: string, config: ProjectConfig) =>
     ipcRenderer.invoke(IPC_CHANNELS.SAVE_PROJECT_CONFIG, projectDir, config),
+  createScene: (projectDir: string, sceneName: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CREATE_SCENE, projectDir, sceneName),
   loadScene: (projectDir: string, relativePath: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.LOAD_SCENE, projectDir, relativePath),
   saveScene: (projectDir: string, relativePath: string, sceneData: SceneData) =>
