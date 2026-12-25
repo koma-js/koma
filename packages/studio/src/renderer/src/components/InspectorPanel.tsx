@@ -438,6 +438,118 @@ export function InspectorPanel(): ReactNode {
             </div>
           </div>
         )}
+
+        {node.type === "TileMap" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">TileMap</div>
+            {renderNumberRow("タイル幅", "tileWidth", 32, 1)}
+            {renderNumberRow("タイル高", "tileHeight", 32, 1)}
+            <div className="inspector-row">
+              <span className="inspector-label">タイル画像</span>
+              <select
+                className="select"
+                value={strProp(node.props, "source")}
+                onChange={(e) => updateNodeProps(node.editorId, { source: e.target.value })}
+              >
+                <option value="">（単色カラーマップ）</option>
+                {files.assets.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {renderNumberRow("列数 (columns)", "columns", 4, 1)}
+            <div className="inspector-row" style={{ alignItems: "start" }}>
+              <span className="inspector-label">マップ配列</span>
+              <textarea
+                className="input"
+                rows={4}
+                style={{ fontFamily: "monospace", fontSize: "12px", resize: "vertical" }}
+                value={
+                  Array.isArray(node.props["data"])
+                    ? (node.props["data"] as unknown[][])
+                        .map((row) => (Array.isArray(row) ? row.join(",") : ""))
+                        .join("\n")
+                    : ""
+                }
+                onChange={(e) => {
+                  const grid = e.target.value
+                    .split(/\r?\n/)
+                    .filter((line) => line.trim().length > 0)
+                    .map((line) =>
+                      line
+                        .split(",")
+                        .map((cell) => Number(cell.trim()) || 0),
+                    );
+                  updateNodeProps(node.editorId, { data: grid });
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "ParticleSystem" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">ParticleSystem</div>
+            <div className="inspector-row">
+              <span className="inspector-label">放出中</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "emitting", true)}
+                onChange={(e) => updateNodeProps(node.editorId, { emitting: e.target.checked })}
+              />
+            </div>
+            {renderNumberRow("放出数/秒", "emitRate", 12, 1)}
+            {renderNumberRow("最大数", "maxParticles", 150, 10)}
+            {renderNumberRow("寿命 (秒)", "lifetime", 1.0, 0.1)}
+            {renderNumberRow("初速", "speed", 80, 5)}
+            {renderNumberRow("放出角 (度)", "emitAngle", -90, 5)}
+            {renderNumberRow("拡散角 (度)", "spread", 45, 5)}
+            {renderNumberRow("重力 X", "gravityX", 0, 10)}
+            {renderNumberRow("重力 Y", "gravityY", 120, 10)}
+            {renderNumberRow("開始サイズ", "startSize", 6, 1)}
+            {renderNumberRow("終了サイズ", "endSize", 1, 1)}
+            <div className="inspector-row">
+              <span className="inspector-label">開始色</span>
+              <input
+                className="input"
+                value={strProp(node.props, "startColor", "#f9e2af")}
+                onChange={(e) => updateNodeProps(node.editorId, { startColor: e.target.value })}
+              />
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">終了色</span>
+              <input
+                className="input"
+                value={strProp(node.props, "endColor", "#f38ba8")}
+                onChange={(e) => updateNodeProps(node.editorId, { endColor: e.target.value })}
+              />
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">形状</span>
+              <select
+                className="select"
+                value={strProp(node.props, "shape", "circle")}
+                onChange={(e) => updateNodeProps(node.editorId, { shape: e.target.value })}
+              >
+                <option value="circle">円 (circle)</option>
+                <option value="rect">矩形 (rect)</option>
+              </select>
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">座標空間</span>
+              <select
+                className="select"
+                value={strProp(node.props, "space", "world")}
+                onChange={(e) => updateNodeProps(node.editorId, { space: e.target.value })}
+              >
+                <option value="world">ワールド (world)</option>
+                <option value="local">ローカル (local)</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

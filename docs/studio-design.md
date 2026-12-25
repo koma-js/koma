@@ -123,6 +123,11 @@ my-game/
 - **プロジェクト設定**: モーダル UI から `koma.project.json` の `name` / `width` / `height` / `clearColor` / `entryScene` を編集・保存する。
 - **ランタイムシーン遷移**: `bundleGameScript` がプロジェクト内の全 `scenes/*.scene.json` と参照スクリプトを `SCENES_MAP` として一括バンドルし、`changeScene(scenePath: string)`（`globalThis` 公開＋Monaco 型定義提供）を通じてスクリプトから別シーンへ遷移できるようにする。
 
+### 5.5 拡張モジュール・プレハブ・配布整備（Phase 4）
+- **拡張モジュールノード**: `TileMap` / `ParticleSystem` をエディタの標準追加ノードとして扱い、インスペクタ編集・2D ビューポート簡易表示・`runtimeBundler` の `NodeRegistry` 登録に対応する。
+- **プレハブ（テンプレート再利用）**: 任意のノードサブツリーを `prefabs/<name>.prefab.json` として保存し、下パネルからシーンへ再配置できる。
+- **アイコン設定 & Studio 本体配布**: `ProjectConfig.icon` による書き出しアプリアイコン指定と、Studio 自体のインストーラ／配布パッケージ生成設定を整備する。
+
 ---
 
 ## 6. 段階的な実装ロードマップ
@@ -132,3 +137,4 @@ my-game/
 | **Phase 1（Studio MVP）** | `electron-vite` + React + Zustand 基盤、新規作成／開く／保存、4ペイン UI、階層ノード追加／削除、インスペクタ編集、2D 編集ビューポート（選択・ドラッグ移動・パン・ズーム）、▶ 再生（`<iframe>` + `esbuild` + `SceneLoader`）、Web（HTML5）書き出し |
 | **Phase 2（DX 強化）** | 内蔵 Monaco Editor（`koma` `.d.ts` 補完）、Undo / Redo、回転・拡大ギズモ、階層ドラッグ＆ドロップ、File Watcher 外部エディタ連携、スクリプト公開プロパティのインスペクタ編集 |
 | **Phase 3（配布拡張）** | デスクトップアプリ（`.exe` / `.app`）書き出し、マルチシーン切替支援 |
+| **Phase 4（モジュール・プレハブ・配布整備）** | `TileMap` / `ParticleSystem` 対応、プレハブ保存／配置、書き出しアイコン設定、Studio 本体配布パッケージング |

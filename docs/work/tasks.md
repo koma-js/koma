@@ -141,10 +141,12 @@
 
 ---
 
-## 今後のフェーズ
-- [ ] Studio Phase 4：拡張モジュール対応（`TileMap` / `ParticleSystem` / アニメーションのプレビュー・インスペクタ編集）
-- [ ] Studio Phase 4：プレハブ（ノードテンプレートの保存・再利用）機能
-- [ ] Studio Phase 4：書き出しアプリアイコン設定・`koma Studio` 本体のインストーラ配布（GitHub Releases）
+## 今後のフェーズ（Studio Phase 4 〜）
+- [x] Studio Phase 4：拡張モジュール対応（`TileMap` / `ParticleSystem` の追加・インスペクタ編集・ビューポート表示・ランタイム登録）
+- [ ] Studio Phase 4：プレハブ（`prefabs/*.prefab.json` の保存・一覧からのインスタンス配置）機能
+- [ ] Studio Phase 4：書き出しアプリアイコン設定（`ProjectConfig.icon`）
+- [ ] Studio Phase 4：`koma Studio` 本体の配布パッケージング設定・ワークフロー整備
+- [ ] Studio Phase 4：ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 - [ ] ドキュメント拡充（`apps/docs-web`）：`koma Studio` の操作ガイド・チュートリアルページ追加
 - [ ] `koma` 本体（`v0.5.0`〜`v1.0.0`）：npm 公開準備・API 安定化・オーディオ／入力／物理のさらなる拡充
 

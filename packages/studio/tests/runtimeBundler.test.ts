@@ -130,5 +130,38 @@ describe("studio/runtimeBundler", () => {
     expect(html).toContain("scripts/Stage2Controller.ts");
     expect(html).toContain("changeScene");
   });
+
+  it("TileMap と ParticleSystem を含むシーンをエラーなくバンドルできる", async () => {
+    const project = await createProject(workDir, "modules-scene");
+    project.sceneData.root.children = [
+      {
+        type: "TileMap",
+        name: "Map",
+        props: {
+          x: 0,
+          y: 0,
+          tileWidth: 32,
+          tileHeight: 32,
+          colorMap: { "1": "#4cc9f0" },
+          data: [[1, 0, 1]],
+        },
+      },
+      {
+        type: "ParticleSystem",
+        name: "Sparks",
+        props: {
+          x: 200,
+          y: 200,
+          emitting: true,
+          emitRate: 10,
+          maxParticles: 50,
+        },
+      },
+    ];
+
+    const html = await buildPreviewHtml(project.projectDir, project.sceneData, false);
+    expect(html).toContain("TileMap");
+    expect(html).toContain("ParticleSystem");
+  });
 });
 

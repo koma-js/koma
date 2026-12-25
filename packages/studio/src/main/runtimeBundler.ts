@@ -168,6 +168,8 @@ import {
   createDefaultNodeRegistry,
   deserializeScene,
 } from "koma";
+import { ParticleSystem } from "koma/particles";
+import { TileMap } from "koma/tilemap";
 ${importsCode}
 
 const SCRIPT_MAP = {
@@ -209,7 +211,11 @@ function applyNodeProps(node, props) {
   if (!props) return;
   for (const [key, value] of Object.entries(props)) {
     if (value !== undefined && typeof node[key] !== "function") {
-      node[key] = value;
+      try {
+        node[key] = value;
+      } catch {
+        // getter のみのプロパティ等への代入は無視
+      }
     }
   }
 }
@@ -233,6 +239,54 @@ async function boot() {
   }
 
   const registry = createDefaultNodeRegistry();
+  registry.register({
+    type: "TileMap",
+    serialize: () => undefined,
+    deserialize: (props) => {
+      const src = typeof props.source === "string" ? props.source : "";
+      const resolvedSrc = src && ASSET_MANIFEST[src] ? ASSET_MANIFEST[src] : src || undefined;
+      const tileMap = new TileMap({
+        tileWidth: typeof props.tileWidth === "number" ? props.tileWidth : 32,
+        tileHeight: typeof props.tileHeight === "number" ? props.tileHeight : 32,
+        source: resolvedSrc,
+        columns: typeof props.columns === "number" ? props.columns : undefined,
+        firstGid: typeof props.firstGid === "number" ? props.firstGid : 1,
+        colorMap: (props.colorMap && typeof props.colorMap === "object"
+          ? props.colorMap
+          : undefined),
+      });
+      if (Array.isArray(props.data)) {
+        tileMap.setData(props.data);
+      }
+      applyNodeProps(tileMap, props);
+      return tileMap;
+    },
+  });
+  registry.register({
+    type: "ParticleSystem",
+    serialize: () => undefined,
+    deserialize: (props) => {
+      const ps = new ParticleSystem({
+        emitting: typeof props.emitting === "boolean" ? props.emitting : true,
+        emitRate: typeof props.emitRate === "number" ? props.emitRate : 12,
+        maxParticles: typeof props.maxParticles === "number" ? props.maxParticles : 150,
+        lifetime: typeof props.lifetime === "number" ? props.lifetime : 1,
+        speed: typeof props.speed === "number" ? props.speed : 80,
+        angle: typeof props.emitAngle === "number" ? props.emitAngle : -90,
+        spread: typeof props.spread === "number" ? props.spread : 45,
+        gravityX: typeof props.gravityX === "number" ? props.gravityX : 0,
+        gravityY: typeof props.gravityY === "number" ? props.gravityY : 120,
+        startSize: typeof props.startSize === "number" ? props.startSize : 6,
+        endSize: typeof props.endSize === "number" ? props.endSize : 1,
+        startColor: typeof props.startColor === "string" ? props.startColor : "#f9e2af",
+        endColor: typeof props.endColor === "string" ? props.endColor : "#f38ba8",
+        shape: props.shape === "rect" ? "rect" : "circle",
+        space: props.space === "local" ? "local" : "world",
+      });
+      applyNodeProps(ps, props);
+      return ps;
+    },
+  });
   const buildScene = (targetData) =>
     deserializeScene(targetData, {
       registry,
