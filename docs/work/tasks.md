@@ -121,7 +121,7 @@
 
 ---
 
-## 現在のフェーズ：`packages/studio/`（`koma` Studio）Phase 2 DX 強化
+## `packages/studio/`（`koma` Studio）Phase 2 DX 強化（完了済み）
 - [x] Undo / Redo（`useStudioStore` 履歴スタック、ドラッグ操作まとめ、`Ctrl+Z` / `Ctrl+Y`・ツールバーボタン）
 - [x] シーン階層の操作強化（ドラッグ＆ドロップ親子移動・並び替え、ダブルクリックリネーム、複製 `Ctrl+D`）
 - [x] 2D 編集ビューポート強化（選択中ノードの拡大・回転ギズモ、アセットパネルからの画像ドロップ配置）
@@ -132,10 +132,19 @@
 
 ---
 
-## 今後のフェーズ（Studio Phase 3）
+## `packages/studio/`（`koma` Studio）Phase 3 配布拡張（完了済み）
 - [x] シーン新規作成・シーン切り替え UI（`+ シーン作成`、一覧クリックでの切替・未保存確認）
 - [x] プロジェクト設定ダイアログ（`name` / `width` / `height` / `clearColor` / `entryScene` の GUI 編集・保存）
 - [x] マルチシーンランタイム連携（全シーンのバンドル、`changeScene(scenePath)` 提供とプレビュー／Web 書き出し対応）
 - [x] デスクトップアプリ（`.exe` / `.app`）書き出し（`@electron/packager` によるランナーパッケージング・ツールバー出力）
-- [ ] Phase 3 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+- [x] Phase 3 ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
+
+---
+
+## 今後のフェーズ
+- [ ] Studio Phase 4：拡張モジュール対応（`TileMap` / `ParticleSystem` / アニメーションのプレビュー・インスペクタ編集）
+- [ ] Studio Phase 4：プレハブ（ノードテンプレートの保存・再利用）機能
+- [ ] Studio Phase 4：書き出しアプリアイコン設定・`koma Studio` 本体のインストーラ配布（GitHub Releases）
+- [ ] ドキュメント拡充（`apps/docs-web`）：`koma Studio` の操作ガイド・チュートリアルページ追加
+- [ ] `koma` 本体（`v0.5.0`〜`v1.0.0`）：npm 公開準備・API 安定化・オーディオ／入力／物理のさらなる拡充
 
