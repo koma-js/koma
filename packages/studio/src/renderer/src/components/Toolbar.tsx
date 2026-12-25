@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import { toSceneData } from "../types/editor.js";
+import { ProjectSettingsModal } from "./ProjectSettingsModal.js";
 
 export interface ToolbarProps {
   onSave: () => Promise<void>;
@@ -27,6 +28,7 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
   const redo = useStudioStore((s) => s.redo);
   const addLog = useStudioStore((s) => s.addLog);
   const [exporting, setExporting] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleExportWeb = async (): Promise<void> => {
     if (!projectDir || !rootNode || !window.studioApi) return;
@@ -57,6 +59,14 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
         {isDirty && <span style={{ color: "var(--warning)" }}>*未保存</span>}
         <button type="button" className="btn" onClick={closeProject} title="プロジェクトを閉じる">
           閉じる
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setSettingsOpen(true)}
+          title="プロジェクト設定 (koma.project.json)"
+        >
+          設定
         </button>
       </div>
 
@@ -123,6 +133,8 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
           {exporting ? "書き出し中..." : "Web 書き出し"}
         </button>
       </div>
+
+      <ProjectSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </header>
   );
 }

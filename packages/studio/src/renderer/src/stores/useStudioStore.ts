@@ -56,6 +56,7 @@ export interface StudioState {
 
   setLoadedProject: (loaded: LoadedProject) => void;
   setLoadedScene: (scenePath: string, sceneData: SceneData) => void;
+  setConfig: (config: ProjectConfig) => void;
   closeProject: () => void;
   selectNode: (editorId: string | null) => void;
   addNode: (parentId: string, nodeType: CreatableNodeType) => EditorNode | null;
@@ -254,6 +255,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       pendingHistorySnapshot: null,
       activeCenterTab: "viewport",
     });
+  },
+
+  setConfig: (config) => {
+    set({ config });
   },
 
   closeProject: () =>
