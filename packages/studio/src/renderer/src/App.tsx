@@ -24,6 +24,7 @@ export function App(): ReactNode {
   const setActiveCenterTab = useStudioStore((s) => s.setActiveCenterTab);
   const closeScriptTab = useStudioStore((s) => s.closeScriptTab);
   const markScriptSaved = useStudioStore((s) => s.markScriptSaved);
+  const setFiles = useStudioStore((s) => s.setFiles);
   const markSaved = useStudioStore((s) => s.markSaved);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
@@ -107,6 +108,52 @@ export function App(): ReactNode {
     selectedNodeId,
     rootNode,
   ]);
+
+  // 外部エディタ変更監視と自動リロード通知
+  useEffect(() => {
+    if (!projectDir || !window.studioApi) return;
+    const api = window.studioApi;
+    void api.watchProject(projectDir);
+
+    const unsubscribe = api.onFilesChanged((event) => {
+      if (event.projectDir !== projectDir) return;
+      void (async () => {
+        try {
+          const snapshot = await api.listProjectFiles(projectDir);
+          setFiles(snapshot);
+        } catch {
+          // プロジェクト一覧取得失敗時は無視
+        }
+
+        const changedSet = new Set(event.changedPaths);
+        const tabs = useStudioStore.getState().openScripts;
+        for (const tab of tabs) {
+          if (!changedSet.has(tab.path)) continue;
+          if (tab.content !== tab.savedContent) {
+            addLog(
+              "warn",
+              `外部で変更されましたが、未保存の変更があるため上書きしませんでした: ${tab.path}`,
+            );
+            continue;
+          }
+          try {
+            const fresh = await api.readTextFile(projectDir, tab.path);
+            if (fresh !== tab.savedContent) {
+              markScriptSaved(tab.path, fresh);
+              addLog("info", `外部変更をリロードしました: ${tab.path}`);
+            }
+          } catch {
+            // ファイル削除・リネーム等で読めない場合は無視
+          }
+        }
+      })();
+    });
+
+    return () => {
+      unsubscribe();
+      void api.unwatchProject();
+    };
+  }, [projectDir, setFiles, markScriptSaved, addLog]);
 
   if (!projectDir || !rootNode) {
     return <WelcomeScreen />;

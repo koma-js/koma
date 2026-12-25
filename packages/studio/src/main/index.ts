@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { app, BrowserWindow } from "electron";
 import { registerIpcHandlers } from "./ipcHandlers.js";
+import { stopWatchingProject } from "./fileWatcher.js";
 
 // 起動確認用の最小メインプロセス（IPC 実装は次タスクで追加）
 function createWindow(): void {
@@ -35,6 +36,7 @@ void app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
+  stopWatchingProject();
   if (process.platform !== "darwin") {
     app.quit();
   }

@@ -34,6 +34,17 @@ const studioApi: StudioBridgeApi = {
   exportWebBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
     ipcRenderer.invoke(IPC_CHANNELS.EXPORT_WEB_BUILD, projectDir, outDir, sceneData),
   getKomaTypes: () => ipcRenderer.invoke(IPC_CHANNELS.GET_KOMA_TYPES),
+  watchProject: (projectDir) => ipcRenderer.invoke(IPC_CHANNELS.WATCH_PROJECT, projectDir),
+  unwatchProject: () => ipcRenderer.invoke(IPC_CHANNELS.UNWATCH_PROJECT),
+  onFilesChanged: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, payload: { projectDir: string; changedPaths: string[] }) => {
+      listener(payload);
+    };
+    ipcRenderer.on(IPC_CHANNELS.FILES_CHANGED, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.FILES_CHANGED, handler);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld("studioApi", studioApi);

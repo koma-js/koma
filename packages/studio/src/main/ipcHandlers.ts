@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import type { SceneData } from "koma";
 import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
+import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
 import {
   createProject,
   createScriptFile,
@@ -122,5 +123,22 @@ export function registerIpcHandlers(): void {
   );
 
   ipcMain.handle(IPC_CHANNELS.GET_KOMA_TYPES, async () => collectKomaTypeDefinitions());
+
+  ipcMain.handle(IPC_CHANNELS.WATCH_PROJECT, async (_event, projectDir: string) => {
+    startWatchingProject(projectDir, (changedPaths) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC_CHANNELS.FILES_CHANGED, {
+            projectDir,
+            changedPaths,
+          });
+        }
+      }
+    });
+  });
+
+  ipcMain.handle(IPC_CHANNELS.UNWATCH_PROJECT, async () => {
+    stopWatchingProject();
+  });
 }
 

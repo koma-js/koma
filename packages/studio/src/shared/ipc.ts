@@ -58,7 +58,15 @@ export const IPC_CHANNELS = {
   BUNDLE_PREVIEW: "studio:bundle-preview",
   EXPORT_WEB_BUILD: "studio:export-web-build",
   GET_KOMA_TYPES: "studio:get-koma-types",
+  WATCH_PROJECT: "studio:watch-project",
+  UNWATCH_PROJECT: "studio:unwatch-project",
+  FILES_CHANGED: "studio:files-changed",
 } as const;
+
+export interface FilesChangedEvent {
+  projectDir: string;
+  changedPaths: string[];
+}
 
 /** Preload 経由で Renderer へ公開する型付き Studio API */
 export interface StudioBridgeApi {
@@ -82,5 +90,8 @@ export interface StudioBridgeApi {
     sceneData?: SceneData,
   ): Promise<WebExportResult>;
   getKomaTypes(): Promise<KomaTypeLib[]>;
+  watchProject(projectDir: string): Promise<void>;
+  unwatchProject(): Promise<void>;
+  onFilesChanged(listener: (event: FilesChangedEvent) => void): () => void;
 }
 
