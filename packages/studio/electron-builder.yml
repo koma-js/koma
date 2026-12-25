@@ -7,10 +7,7 @@ directories:
 files:
   - out/**/*
   - package.json
-asarUnpack:
-  - "**/esbuild/**"
-  - "**/@esbuild/**"
-  - "**/@electron/packager/**"
+asar: false
 extraResources:
   - from: ../koma/dist
     to: koma/dist
