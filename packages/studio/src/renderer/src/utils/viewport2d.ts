@@ -223,3 +223,93 @@ export function hitTestViewportNodes(
   return null;
 }
 
+export type ScaleCorner = "tl" | "tr" | "br" | "bl";
+
+export interface GizmoHandles {
+  corners: Record<ScaleCorner, { x: number; y: number }>;
+  topCenter: { x: number; y: number };
+  rotate: { x: number; y: number };
+}
+
+export type GizmoHitResult =
+  | { kind: "rotate"; x: number; y: number }
+  | { kind: "scale"; corner: ScaleCorner; x: number; y: number };
+
+/** ノードのローカル座標をワールド座標へ変換する */
+export function localToWorldPoint(
+  item: ResolvedViewportNode,
+  lx: number,
+  ly: number,
+): { x: number; y: number } {
+  const sx = lx * item.worldScaleX;
+  const sy = ly * item.worldScaleY;
+  const rad = degToRad(item.worldAngle);
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return {
+    x: item.worldX + (sx * cos - sy * sin),
+    y: item.worldY + (sx * sin + sy * cos),
+  };
+}
+
+/** 選択中ノードの拡大（4隅）および回転（上部）ギズモのワールド座標を返す */
+export function getGizmoHandles(item: ResolvedViewportNode, zoom: number): GizmoHandles {
+  const left = -item.width * item.anchorX;
+  const top = -item.height * item.anchorY;
+  const right = left + item.width;
+  const bottom = top + item.height;
+
+  const corners: Record<ScaleCorner, { x: number; y: number }> = {
+    tl: localToWorldPoint(item, left, top),
+    tr: localToWorldPoint(item, right, top),
+    br: localToWorldPoint(item, right, bottom),
+    bl: localToWorldPoint(item, left, bottom),
+  };
+
+  const topCenter = localToWorldPoint(item, left + item.width / 2, top);
+  const rad = degToRad(item.worldAngle);
+  const dirSign = item.worldScaleY < 0 ? -1 : 1;
+  const offset = (24 / Math.max(0.1, zoom)) * dirSign;
+  // ローカル -Y 方向（上向き）の単位ベクトルを worldAngle だけ回転
+  const upX = Math.sin(rad) * offset;
+  const upY = -Math.cos(rad) * offset;
+
+  return {
+    corners,
+    topCenter,
+    rotate: {
+      x: topCenter.x + upX,
+      y: topCenter.y + upY,
+    },
+  };
+}
+
+/** ワールド座標 `(wx, wy)` がギズモハンドルに当たっているか判定する */
+export function hitTestGizmoHandle(
+  item: ResolvedViewportNode,
+  wx: number,
+  wy: number,
+  zoom: number,
+): GizmoHitResult | null {
+  const handles = getGizmoHandles(item, zoom);
+  const rRotate = 10 / Math.max(0.1, zoom);
+  const rScale = 9 / Math.max(0.1, zoom);
+
+  const dxR = wx - handles.rotate.x;
+  const dyR = wy - handles.rotate.y;
+  if (dxR * dxR + dyR * dyR <= rRotate * rRotate) {
+    return { kind: "rotate", x: handles.rotate.x, y: handles.rotate.y };
+  }
+
+  for (const corner of ["tl", "tr", "br", "bl"] as const) {
+    const pt = handles.corners[corner];
+    const dx = wx - pt.x;
+    const dy = wy - pt.y;
+    if (dx * dx + dy * dy <= rScale * rScale) {
+      return { kind: "scale", corner, x: pt.x, y: pt.y };
+    }
+  }
+
+  return null;
+}
+

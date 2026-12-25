@@ -49,6 +49,12 @@ export interface StudioState {
   closeProject: () => void;
   selectNode: (editorId: string | null) => void;
   addNode: (parentId: string, nodeType: CreatableNodeType) => EditorNode | null;
+  addSpriteFromAsset: (
+    parentId: string,
+    assetPath: string,
+    x: number,
+    y: number,
+  ) => EditorNode | null;
   deleteNode: (editorId: string) => void;
   duplicateNode: (editorId: string) => void;
   moveNodeOrder: (editorId: string, direction: "up" | "down") => void;
@@ -236,6 +242,27 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return null;
     const newNode = createDefaultEditorNode(nodeType);
+    const nextRoot = mapEditorTree(rootNode, parentId, (parent) => ({
+      ...parent,
+      children: [...parent.children, newNode],
+    }));
+    set({
+      rootNode: nextRoot,
+      selectedNodeId: newNode.editorId,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
+    return newNode;
+  },
+
+  addSpriteFromAsset: (parentId, assetPath, x, y) => {
+    const { rootNode, selectedNodeId, past } = get();
+    if (!rootNode) return null;
+    const baseName = assetPath.split("/").pop()?.replace(/\.[^.]+$/, "") || "Sprite";
+    const newNode = createDefaultEditorNode("Sprite");
+    newNode.name = baseName;
+    newNode.props = { ...newNode.props, source: assetPath, x, y };
     const nextRoot = mapEditorTree(rootNode, parentId, (parent) => ({
       ...parent,
       children: [...parent.children, newNode],

@@ -1,8 +1,10 @@
-import { clamp, degToRad } from "koma";
+import { clamp, degToRad, radToDeg } from "koma";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import {
   collectViewportNodes,
+  getGizmoHandles,
+  hitTestGizmoHandle,
   hitTestViewportNodes,
   type ResolvedViewportNode,
   screenToWorld,
@@ -22,6 +24,7 @@ export function EditViewport(): ReactNode {
   const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const showDebug = useStudioStore((s) => s.showDebug);
   const selectNode = useStudioStore((s) => s.selectNode);
+  const addSpriteFromAsset = useStudioStore((s) => s.addSpriteFromAsset);
   const updateNodeProps = useStudioStore((s) => s.updateNodeProps);
   const beginHistoryBatch = useStudioStore((s) => s.beginHistoryBatch);
   const commitHistoryBatch = useStudioStore((s) => s.commitHistoryBatch);
@@ -57,6 +60,25 @@ export function EditViewport(): ReactNode {
         parentWorldAngle: number;
         parentWorldScaleX: number;
         parentWorldScaleY: number;
+      }
+    | {
+        kind: "rotate";
+        nodeId: string;
+        worldX: number;
+        worldY: number;
+        startPointerAngle: number;
+        startNodeAngle: number;
+      }
+    | {
+        kind: "scale";
+        nodeId: string;
+        worldX: number;
+        worldY: number;
+        worldAngle: number;
+        startLocalX: number;
+        startLocalY: number;
+        startScaleX: number;
+        startScaleY: number;
       }
     | null
   >(null);
@@ -168,7 +190,7 @@ export function EditViewport(): ReactNode {
       drawEditorNode(ctx, item, imageCacheRef.current, showDebug, camera.zoom);
     }
 
-    // 選択中ノードの選択枠
+    // 選択中ノードの選択枠と拡大・回転ギズモ
     const selected = items.find((it) => it.node.editorId === selectedNodeId);
     if (selected) {
       ctx.save();
@@ -181,10 +203,33 @@ export function EditViewport(): ReactNode {
       ctx.strokeStyle = "#4cc9f0";
       ctx.lineWidth = 2 / camera.zoom;
       ctx.strokeRect(left, top, selected.width, selected.height);
+      ctx.restore();
 
+      // ワールド座標空間でギズモハンドルを描画（拡大・回転してもハンドルの見かけサイズを一定に保つ）
+      const handles = getGizmoHandles(selected, camera.zoom);
+      const handleSize = 8 / camera.zoom;
+
+      ctx.save();
+      ctx.strokeStyle = "#4cc9f0";
+      ctx.lineWidth = 1.5 / camera.zoom;
+      ctx.beginPath();
+      ctx.moveTo(handles.topCenter.x, handles.topCenter.y);
+      ctx.lineTo(handles.rotate.x, handles.rotate.y);
+      ctx.stroke();
+
+      // 回転ハンドル（上部円）
+      ctx.fillStyle = "#f9e2af";
+      ctx.beginPath();
+      ctx.arc(handles.rotate.x, handles.rotate.y, 5 / camera.zoom, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4隅の拡大ハンドル
       ctx.fillStyle = "#4cc9f0";
-      const handle = 6 / camera.zoom;
-      ctx.fillRect(-handle / 2, -handle / 2, handle, handle);
+      for (const corner of ["tl", "tr", "br", "bl"] as const) {
+        const pt = handles.corners[corner];
+        ctx.fillRect(pt.x - handleSize / 2, pt.y - handleSize / 2, handleSize, handleSize);
+      }
       ctx.restore();
     }
 
@@ -241,6 +286,54 @@ export function EditViewport(): ReactNode {
       imageSizes.set(k, { width: img.width, height: img.height });
     }
     const items = collectViewportNodes(rootNode, imageSizes);
+    const selected = items.find((it) => it.node.editorId === selectedNodeId);
+    if (selected) {
+      const gizmoHit = hitTestGizmoHandle(selected, worldPos.x, worldPos.y, camera.zoom);
+      if (gizmoHit?.kind === "rotate") {
+        beginHistoryBatch();
+        const startPointerAngle = radToDeg(
+          Math.atan2(worldPos.y - selected.worldY, worldPos.x - selected.worldX),
+        );
+        const startNodeAngle =
+          typeof selected.node.props["angle"] === "number" ? selected.node.props["angle"] : 0;
+        dragStateRef.current = {
+          kind: "rotate",
+          nodeId: selected.node.editorId,
+          worldX: selected.worldX,
+          worldY: selected.worldY,
+          startPointerAngle,
+          startNodeAngle,
+        };
+        return;
+      }
+      if (gizmoHit?.kind === "scale") {
+        beginHistoryBatch();
+        const rad = -degToRad(selected.worldAngle);
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const dx = worldPos.x - selected.worldX;
+        const dy = worldPos.y - selected.worldY;
+        const startLocalX = dx * cos - dy * sin;
+        const startLocalY = dx * sin + dy * cos;
+        const startScaleX =
+          typeof selected.node.props["scaleX"] === "number" ? selected.node.props["scaleX"] : 1;
+        const startScaleY =
+          typeof selected.node.props["scaleY"] === "number" ? selected.node.props["scaleY"] : 1;
+        dragStateRef.current = {
+          kind: "scale",
+          nodeId: selected.node.editorId,
+          worldX: selected.worldX,
+          worldY: selected.worldY,
+          worldAngle: selected.worldAngle,
+          startLocalX: Math.abs(startLocalX) > 1e-3 ? startLocalX : 1,
+          startLocalY: Math.abs(startLocalY) > 1e-3 ? startLocalY : 1,
+          startScaleX,
+          startScaleY,
+        };
+        return;
+      }
+    }
+
     const hit = hitTestViewportNodes(items, worldPos.x, worldPos.y);
 
     if (!hit) {
@@ -283,6 +376,45 @@ export function EditViewport(): ReactNode {
 
     const { sx, sy, width, height } = getLocalCanvasCoords(e.clientX, e.clientY);
     const worldPos = screenToWorld(sx, sy, width, height, camera);
+
+    if (drag.kind === "rotate") {
+      const currentAngle = radToDeg(
+        Math.atan2(worldPos.y - drag.worldY, worldPos.x - drag.worldX),
+      );
+      let nextAngle = Math.round(drag.startNodeAngle + (currentAngle - drag.startPointerAngle));
+      if (e.shiftKey) {
+        nextAngle = Math.round(nextAngle / 15) * 15;
+      }
+      updateNodeProps(drag.nodeId, { angle: nextAngle }, { recordHistory: false });
+      return;
+    }
+
+    if (drag.kind === "scale") {
+      const rad = -degToRad(drag.worldAngle);
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const dx = worldPos.x - drag.worldX;
+      const dy = worldPos.y - drag.worldY;
+      const localX = dx * cos - dy * sin;
+      const localY = dx * sin + dy * cos;
+
+      const ratioX = localX / drag.startLocalX;
+      const ratioY = localY / drag.startLocalY;
+      let nextScaleX = Number(Math.max(0.05, Math.abs(drag.startScaleX * ratioX)).toFixed(2));
+      let nextScaleY = Number(Math.max(0.05, Math.abs(drag.startScaleY * ratioY)).toFixed(2));
+      if (e.shiftKey) {
+        const uniform = Number(((nextScaleX + nextScaleY) / 2).toFixed(2));
+        nextScaleX = uniform;
+        nextScaleY = uniform;
+      }
+      updateNodeProps(
+        drag.nodeId,
+        { scaleX: nextScaleX, scaleY: nextScaleY },
+        { recordHistory: false },
+      );
+      return;
+    }
+
     const dxWorld = worldPos.x - drag.startWorldX;
     const dyWorld = worldPos.y - drag.startWorldY;
     const localDelta = worldDeltaToLocal(
@@ -304,10 +436,33 @@ export function EditViewport(): ReactNode {
   };
 
   const handleMouseUp = (): void => {
-    if (dragStateRef.current?.kind === "move") {
+    if (dragStateRef.current && dragStateRef.current.kind !== "pan") {
       commitHistoryBatch();
     }
     dragStateRef.current = null;
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>): void => {
+    if (e.dataTransfer.types.includes("application/x-koma-asset")) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLCanvasElement>): void => {
+    const assetPath = e.dataTransfer.getData("application/x-koma-asset");
+    if (!assetPath || !rootNode) return;
+    e.preventDefault();
+
+    const { sx, sy, width, height } = getLocalCanvasCoords(e.clientX, e.clientY);
+    const worldPos = screenToWorld(sx, sy, width, height, camera);
+    let nextX = Math.round(worldPos.x);
+    let nextY = Math.round(worldPos.y);
+    if (snapToGrid) {
+      nextX = Math.round(nextX / 10) * 10;
+      nextY = Math.round(nextY / 10) * 10;
+    }
+    addSpriteFromAsset(rootNode.editorId, assetPath, nextX, nextY);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>): void => {
@@ -350,6 +505,8 @@ export function EditViewport(): ReactNode {
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
           onWheel={handleWheel}
           onContextMenu={(e) => e.preventDefault()}
           style={{ display: "block", cursor: "crosshair" }}

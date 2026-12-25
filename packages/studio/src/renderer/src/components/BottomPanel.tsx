@@ -107,15 +107,32 @@ export function BottomPanel(): ReactNode {
               )}
             </div>
             <div>
-              <div className="inspector-section-title">Assets</div>
+              <div className="inspector-section-title">Assets（ビューポートへ D&D 配置）</div>
               {files.assets.length === 0 ? (
                 <div style={{ color: "var(--text-muted)" }}>（なし）</div>
               ) : (
-                files.assets.map((f) => (
-                  <div key={f} style={{ padding: "2px 0" }}>
-                    {f}
-                  </div>
-                ))
+                files.assets.map((f) => {
+                  const isImage = /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
+                  return (
+                    <div
+                      key={f}
+                      draggable={isImage}
+                      onDragStart={(e) => {
+                        if (!isImage) return;
+                        e.dataTransfer.setData("application/x-koma-asset", f);
+                        e.dataTransfer.effectAllowed = "copy";
+                      }}
+                      title={isImage ? "ビューポートにドラッグして Sprite として配置" : f}
+                      style={{
+                        padding: "2px 4px",
+                        borderRadius: "3px",
+                        cursor: isImage ? "grab" : "default",
+                      }}
+                    >
+                      {f}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
