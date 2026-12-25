@@ -180,7 +180,7 @@ console.error = (...args) => {
 function applyNodeProps(node, props) {
   if (!props) return;
   for (const [key, value] of Object.entries(props)) {
-    if (value !== undefined) {
+    if (value !== undefined && typeof node[key] !== "function") {
       node[key] = value;
     }
   }
