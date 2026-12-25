@@ -7,11 +7,14 @@ import { useStudioStore } from "../stores/useStudioStore.js";
 export function BottomPanel(): ReactNode {
   const projectDir = useStudioStore((s) => s.projectDir);
   const scenePath = useStudioStore((s) => s.scenePath);
+  const rootNode = useStudioStore((s) => s.rootNode);
+  const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const isDirty = useStudioStore((s) => s.isDirty);
   const files = useStudioStore((s) => s.files);
   const logs = useStudioStore((s) => s.logs);
   const setFiles = useStudioStore((s) => s.setFiles);
   const setLoadedScene = useStudioStore((s) => s.setLoadedScene);
+  const instantiateNodeData = useStudioStore((s) => s.instantiateNodeData);
   const openScriptTab = useStudioStore((s) => s.openScriptTab);
   const addLog = useStudioStore((s) => s.addLog);
   const clearLogs = useStudioStore((s) => s.clearLogs);
@@ -93,6 +96,18 @@ export function BottomPanel(): ReactNode {
     }
   };
 
+  const handleInstantiatePrefab = async (prefabPath: string): Promise<void> => {
+    if (!projectDir || !rootNode || !window.studioApi) return;
+    try {
+      const nodeData = await window.studioApi.loadPrefab(projectDir, prefabPath);
+      const parentId = selectedNodeId ?? rootNode.editorId;
+      instantiateNodeData(parentId, nodeData);
+      addLog("info", `プレハブを配置しました: ${prefabPath}`);
+    } catch (err) {
+      addLog("error", `プレハブ配置に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   return (
     <section className="pane pane-bottom">
       <div className="pane-header">
@@ -138,7 +153,7 @@ export function BottomPanel(): ReactNode {
 
       <div className="pane-body">
         {tab === "assets" ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
             <div>
               <div
                 style={{
@@ -206,6 +221,28 @@ export function BottomPanel(): ReactNode {
                       color: "var(--accent)",
                     }}
                     title="内蔵コードエディタで開く"
+                  >
+                    {f}
+                  </div>
+                ))
+              )}
+            </div>
+            <div>
+              <div className="inspector-section-title">Prefabs（クリックで配置）</div>
+              {(files.prefabs ?? []).length === 0 ? (
+                <div style={{ color: "var(--text-muted)" }}>（なし）</div>
+              ) : (
+                (files.prefabs ?? []).map((f) => (
+                  <div
+                    key={f}
+                    onClick={() => void handleInstantiatePrefab(f)}
+                    style={{
+                      padding: "2px 4px",
+                      cursor: "pointer",
+                      borderRadius: "3px",
+                      color: "var(--accent)",
+                    }}
+                    title="クリックしてシーンにインスタンス配置"
                   >
                     {f}
                   </div>

@@ -1,0 +1,65 @@
+name: Release Studio
+
+on:
+  push:
+    tags:
+      - "studio@v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-studio:
+    name: Build koma Studio (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build koma core
+        run: pnpm --filter koma build
+
+      - name: Typecheck & Test Studio
+        run: |
+          pnpm --filter @koma/studio typecheck
+          pnpm --filter @koma/studio test
+
+      - name: Package koma Studio
+        run: pnpm --filter @koma/studio dist
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: koma-studio-${{ matrix.os }}
+          path: |
+            packages/studio/release/*.exe
+            packages/studio/release/*.dmg
+            packages/studio/release/*.AppImage
+          if-no-files-found: warn
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/studio@v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            packages/studio/release/*.exe
+            packages/studio/release/*.dmg
+            packages/studio/release/*.AppImage

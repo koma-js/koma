@@ -572,6 +572,50 @@ function drawEditorNode(
     ctx.lineWidth = 1.5 / zoom;
     ctx.setLineDash([5 / zoom, 3 / zoom]);
     ctx.strokeRect(-14, -10, 28, 20);
+  } else if (node.type === "TileMap") {
+    const tileW = typeof node.props["tileWidth"] === "number" ? Math.max(1, node.props["tileWidth"]) : 32;
+    const tileH = typeof node.props["tileHeight"] === "number" ? Math.max(1, node.props["tileHeight"]) : 32;
+    const colorMap = (node.props["colorMap"] ?? {}) as Record<string, string>;
+    const data = Array.isArray(node.props["data"]) ? (node.props["data"] as unknown[][]) : [];
+    for (let r = 0; r < data.length; r++) {
+      const row = data[r];
+      if (!Array.isArray(row)) continue;
+      for (let c = 0; c < row.length; c++) {
+        const id = Number(row[c] ?? 0);
+        if (id > 0) {
+          ctx.fillStyle = colorMap[String(id)] ?? "#4cc9f0";
+          ctx.globalAlpha = 0.85;
+          ctx.fillRect(c * tileW, r * tileH, tileW, tileH);
+        }
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.lineWidth = 1 / zoom;
+        ctx.strokeRect(c * tileW, r * tileH, tileW, tileH);
+      }
+    }
+  } else if (node.type === "ParticleSystem") {
+    const startColor = typeof node.props["startColor"] === "string" ? node.props["startColor"] : "#f9e2af";
+    const emitAngle = typeof node.props["emitAngle"] === "number" ? node.props["emitAngle"] : -90;
+    const spread = typeof node.props["spread"] === "number" ? node.props["spread"] : 45;
+    const rad = degToRad(emitAngle);
+    const halfSpread = degToRad(spread / 2);
+    const guideLen = 28;
+
+    ctx.fillStyle = startColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = startColor;
+    ctx.lineWidth = 1.5 / zoom;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(rad) * guideLen, Math.sin(rad) * guideLen);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(rad - halfSpread) * (guideLen * 0.8), Math.sin(rad - halfSpread) * (guideLen * 0.8));
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(rad + halfSpread) * (guideLen * 0.8), Math.sin(rad + halfSpread) * (guideLen * 0.8));
+    ctx.stroke();
   }
 
   // デバッグ表示（Collider2D 枠と Node2D 原点十字）

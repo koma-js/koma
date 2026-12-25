@@ -1,4 +1,4 @@
-import type { SceneData } from "koma";
+import type { NodeData, SceneData } from "koma";
 import { create } from "zustand";
 import type { LoadedProject, ProjectConfig, ProjectFilesSnapshot } from "../../../shared/ipc.js";
 import {
@@ -60,6 +60,7 @@ export interface StudioState {
   closeProject: () => void;
   selectNode: (editorId: string | null) => void;
   addNode: (parentId: string, nodeType: CreatableNodeType) => EditorNode | null;
+  instantiateNodeData: (parentId: string, nodeData: NodeData) => EditorNode | null;
   addSpriteFromAsset: (
     parentId: string,
     assetPath: string,
@@ -295,6 +296,26 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isDirty: true,
       past: pushPast(past, { rootNode, selectedNodeId }),
       future: [],
+    });
+    return newNode;
+  },
+
+  instantiateNodeData: (parentId, nodeData) => {
+    const { rootNode, selectedNodeId, past } = get();
+    if (!rootNode) return null;
+    const newNode = toEditorNode(nodeData);
+    const targetParent = findEditorNode(rootNode, parentId) ? parentId : rootNode.editorId;
+    const nextRoot = mapEditorTree(rootNode, targetParent, (parent) => ({
+      ...parent,
+      children: [...parent.children, newNode],
+    }));
+    set({
+      rootNode: nextRoot,
+      selectedNodeId: newNode.editorId,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+      pendingHistorySnapshot: null,
     });
     return newNode;
   },

@@ -108,6 +108,24 @@ function getNodeBoxSize(
     };
   }
 
+  if (node.type === "TileMap") {
+    const tileW = Math.max(1, num(node.props, "tileWidth", 32));
+    const tileH = Math.max(1, num(node.props, "tileHeight", 32));
+    const data = Array.isArray(node.props["data"]) ? (node.props["data"] as unknown[][]) : [];
+    const rows = Math.max(1, data.length);
+    const cols = Math.max(1, data.reduce((m, r) => (Array.isArray(r) ? Math.max(m, r.length) : m), 0));
+    return {
+      width: cols * tileW,
+      height: rows * tileH,
+      anchorX: 0,
+      anchorY: 0,
+    };
+  }
+
+  if (node.type === "ParticleSystem") {
+    return { width: 36, height: 36, anchorX: 0.5, anchorY: 0.5 };
+  }
+
   return { width: 28, height: 28, anchorX: 0.5, anchorY: 0.5 };
 }
 

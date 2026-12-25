@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
-import { SCENE_FORMAT_VERSION, type SceneData } from "koma";
+import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma";
 import {
   type LoadedProject,
   PROJECT_FORMAT_VERSION,
@@ -65,12 +65,13 @@ async function collectFiles(rootDir: string, subDir: string): Promise<string[]> 
 
 /** プロジェクト内のシーン・スクリプト・アセット一覧を取得する */
 export async function listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot> {
-  const [scenes, scripts, assets] = await Promise.all([
+  const [scenes, scripts, assets, prefabs] = await Promise.all([
     collectFiles(projectDir, "scenes"),
     collectFiles(projectDir, "scripts"),
     collectFiles(projectDir, "assets"),
+    collectFiles(projectDir, "prefabs"),
   ]);
-  return { scenes, scripts, assets };
+  return { scenes, scripts, assets, prefabs };
 }
 
 /** 新規プロジェクトのテンプレート一式を生成して開く */
@@ -270,6 +271,33 @@ export async function createSceneFile(
   await mkdir(join(projectDir, "scenes"), { recursive: true });
   await writeFile(target, `${JSON.stringify(initialScene, null, 2)}\n`, "utf8");
   return relPath;
+}
+
+/** `prefabs/<Name>.prefab.json` としてノードサブツリーを保存する */
+export async function savePrefabFile(
+  projectDir: string,
+  rawPrefabName: string,
+  nodeData: NodeData,
+): Promise<string> {
+  const base = rawPrefabName
+    .trim()
+    .replace(/\.prefab\.json$/i, "")
+    .replace(/\.json$/i, "")
+    .replace(/[^A-Za-z0-9_-]+/g, "_");
+  const prefabName = base && /^[A-Za-z_]/.test(base) ? base : `Prefab_${base || "Node"}`;
+
+  const relPath = `prefabs/${prefabName}.prefab.json`;
+  const target = resolveSafeProjectPath(projectDir, relPath);
+  await mkdir(join(projectDir, "prefabs"), { recursive: true });
+  await writeFile(target, `${JSON.stringify(nodeData, null, 2)}\n`, "utf8");
+  return relPath;
+}
+
+/** プレハブ JSON ファイルを読み込む */
+export async function loadPrefabFile(projectDir: string, relativePath: string): Promise<NodeData> {
+  const target = resolveSafeProjectPath(projectDir, relativePath);
+  const raw = await readFile(target, "utf8");
+  return JSON.parse(raw) as NodeData;
 }
 
 /** プロジェクト内のテキストファイルを読み込む */

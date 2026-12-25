@@ -3,6 +3,7 @@
 各バージョンの詳細な変更内容は `changelogs/` 配下のリリースノートを参照してください。
 
 ## `@koma/studio`
+- [studio@v0.4.0](./changelogs/studio/v0/v0.4.0.md) (2026-12-26) — Studio Phase 4（`TileMap` / `ParticleSystem` 対応・プレハブ・アプリアイコン設定・Studio 本体インストーラ配布整備）
 - [studio@v0.3.0](./changelogs/studio/v0/v0.3.0.md) (2026-12-25) — Studio Phase 3（マルチシーン作成・切替／プロジェクト設定 UI／`changeScene` ランタイム／デスクトップアプリ書き出し）
 - [studio@v0.2.0](./changelogs/studio/v0/v0.2.0.md) (2026-12-25) — Studio Phase 2（Undo/Redo・階層操作・ギズモ・内蔵 Monaco エディタ・File Watcher・スクリプトプロパティ編集）
 - [studio@v0.1.0](./changelogs/studio/v0/v0.1.0.md) (2026-12-24) — `koma` Studio（Electron ビジュアルエディタ）Phase 1 MVP リリース

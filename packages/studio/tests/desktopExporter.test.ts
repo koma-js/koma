@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { prepareDesktopAppSource } from "../src/main/desktopExporter.js";
-import { createProject, createScriptFile } from "../src/main/projectService.js";
+import { createProject, createScriptFile, saveProjectConfig } from "../src/main/projectService.js";
 
 describe("studio/desktopExporter", () => {
   let workDir: string;
@@ -46,5 +46,18 @@ describe("studio/desktopExporter", () => {
     };
     expect(pkg.name).toBe("my-game");
     expect(pkg.main).toBe("main.js");
+  });
+
+  it("ProjectConfig.icon が指定されている場合は iconPath を解決して返す", async () => {
+    const project = await createProject(workDir, "Icon Game");
+    await writeFile(join(project.projectDir, "assets", "app.ico"), "dummy-ico", "utf8");
+    await saveProjectConfig(project.projectDir, {
+      ...project.config,
+      icon: "assets/app.ico",
+    });
+
+    const stageDir = join(workDir, "stage-icon");
+    const info = await prepareDesktopAppSource(project.projectDir, stageDir, project.sceneData);
+    expect(info.iconPath).toBe(join(project.projectDir, "assets", "app.ico"));
   });
 });

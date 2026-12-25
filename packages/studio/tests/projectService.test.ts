@@ -8,10 +8,12 @@ import {
   createScriptFile,
   importAssetFile,
   listProjectFiles,
+  loadPrefabFile,
   openProject,
   readProjectTextFile,
   resolveAssetDataUrl,
   resolveSafeProjectPath,
+  savePrefabFile,
   saveScene,
 } from "../src/main/projectService.js";
 
@@ -83,6 +85,24 @@ describe("studio/projectService", () => {
 
     await expect(createSceneFile(project.projectDir, "stage1")).rejects.toThrow();
     await expect(createSceneFile(project.projectDir, "bad/name")).rejects.toThrow();
+  });
+
+  it("savePrefabFile と loadPrefabFile でプレハブを保存・読込し一覧に含まれる", async () => {
+    const project = await createProject(workDir, "prefab-demo");
+    const rel = await savePrefabFile(project.projectDir, "Enemy", {
+      type: "Shape2D",
+      name: "Enemy",
+      props: { x: 10, y: 20 },
+      children: [{ type: "Collider2D", name: "Hitbox" }],
+    });
+    expect(rel).toBe("prefabs/Enemy.prefab.json");
+
+    const files = await listProjectFiles(project.projectDir);
+    expect(files.prefabs).toEqual(["prefabs/Enemy.prefab.json"]);
+
+    const loaded = await loadPrefabFile(project.projectDir, rel);
+    expect(loaded.name).toBe("Enemy");
+    expect(loaded.children).toHaveLength(1);
   });
 });
 

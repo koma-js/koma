@@ -9,6 +9,8 @@ export const CREATABLE_NODE_TYPES = [
   "Camera2D",
   "UILayer",
   "Collider2D",
+  "TileMap",
+  "ParticleSystem",
   "Node",
 ] as const;
 
@@ -127,6 +129,41 @@ export function createDefaultEditorNode(type: CreatableNodeType): EditorNode {
         layer: 1,
         mask: 0xffffffff,
         enabled: true,
+      };
+      break;
+    case "TileMap":
+      props = {
+        ...base2DProps,
+        tileWidth: 32,
+        tileHeight: 32,
+        source: "",
+        columns: 4,
+        colorMap: { "1": "#4cc9f0", "2": "#a6e3a1" },
+        data: [
+          [1, 1, 1, 1],
+          [1, 0, 0, 1],
+          [2, 2, 2, 2],
+        ],
+      };
+      break;
+    case "ParticleSystem":
+      props = {
+        ...base2DProps,
+        emitting: true,
+        emitRate: 12,
+        maxParticles: 150,
+        lifetime: 1.0,
+        speed: 80,
+        emitAngle: -90,
+        spread: 45,
+        gravityX: 0,
+        gravityY: 120,
+        startSize: 6,
+        endSize: 1,
+        startColor: "#f9e2af",
+        endColor: "#f38ba8",
+        shape: "circle",
+        space: "world",
       };
       break;
     case "Node":

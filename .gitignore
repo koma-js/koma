@@ -5,6 +5,7 @@ node_modules/
 # ビルド成果物
 dist/
 build/
+packages/studio/release/
 .docusaurus/
 apps/docs-web/docs/api/
 apps/docs-web/docs/releases/

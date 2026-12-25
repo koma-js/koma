@@ -1,11 +1,18 @@
 import { type ReactNode, useState } from "react";
 import { type NodeDropPosition, useStudioStore } from "../stores/useStudioStore.js";
-import { CREATABLE_NODE_TYPES, type CreatableNodeType, type EditorNode } from "../types/editor.js";
+import {
+  CREATABLE_NODE_TYPES,
+  type CreatableNodeType,
+  type EditorNode,
+  findEditorNode,
+  toNodeData,
+} from "../types/editor.js";
 
 /**
  * 左ペイン：シーン階層（Node ツリー）パネル
  */
 export function HierarchyPanel(): ReactNode {
+  const projectDir = useStudioStore((s) => s.projectDir);
   const rootNode = useStudioStore((s) => s.rootNode);
   const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const selectNode = useStudioStore((s) => s.selectNode);
@@ -15,6 +22,26 @@ export function HierarchyPanel(): ReactNode {
   const moveNodeOrder = useStudioStore((s) => s.moveNodeOrder);
   const moveNode = useStudioStore((s) => s.moveNode);
   const updateNodeMeta = useStudioStore((s) => s.updateNodeMeta);
+  const setFiles = useStudioStore((s) => s.setFiles);
+  const addLog = useStudioStore((s) => s.addLog);
+
+  const handleSavePrefab = async (): Promise<void> => {
+    if (!projectDir || !selectedNodeId || !window.studioApi) return;
+    const target = findEditorNode(rootNode, selectedNodeId);
+    if (!target || target.editorId === rootNode?.editorId) return;
+    try {
+      const savedPath = await window.studioApi.savePrefab(
+        projectDir,
+        target.name,
+        toNodeData(target),
+      );
+      const nextFiles = await window.studioApi.listProjectFiles(projectDir);
+      setFiles(nextFiles);
+      addLog("info", `プレハブを保存しました: ${savedPath}`);
+    } catch (err) {
+      addLog("error", `プレハブ保存に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const [newNodeType, setNewNodeType] = useState<CreatableNodeType>("Node2D");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -169,6 +196,15 @@ export function HierarchyPanel(): ReactNode {
             title="下へ移動"
           >
             ↓
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={isRootSelected}
+            onClick={() => void handleSavePrefab()}
+            title="選択中のノードをプレハブとして保存"
+          >
+            プレハブ化
           </button>
           <button
             type="button"
