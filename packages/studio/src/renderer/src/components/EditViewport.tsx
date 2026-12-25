@@ -23,6 +23,8 @@ export function EditViewport(): ReactNode {
   const showDebug = useStudioStore((s) => s.showDebug);
   const selectNode = useStudioStore((s) => s.selectNode);
   const updateNodeProps = useStudioStore((s) => s.updateNodeProps);
+  const beginHistoryBatch = useStudioStore((s) => s.beginHistoryBatch);
+  const commitHistoryBatch = useStudioStore((s) => s.commitHistoryBatch);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -247,6 +249,7 @@ export function EditViewport(): ReactNode {
     }
 
     selectNode(hit.node.editorId);
+    beginHistoryBatch();
     const startNodeX = typeof hit.node.props["x"] === "number" ? hit.node.props["x"] : 0;
     const startNodeY = typeof hit.node.props["y"] === "number" ? hit.node.props["y"] : 0;
 
@@ -297,10 +300,13 @@ export function EditViewport(): ReactNode {
       nextY = Math.round(nextY / 10) * 10;
     }
 
-    updateNodeProps(drag.nodeId, { x: nextX, y: nextY });
+    updateNodeProps(drag.nodeId, { x: nextX, y: nextY }, { recordHistory: false });
   };
 
   const handleMouseUp = (): void => {
+    if (dragStateRef.current?.kind === "move") {
+      commitHistoryBatch();
+    }
     dragStateRef.current = null;
   };
 

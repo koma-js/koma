@@ -69,5 +69,55 @@ describe("studio/useStudioStore", () => {
     useStudioStore.getState().deleteNode(copyId);
     expect(useStudioStore.getState().rootNode?.children).toHaveLength(1);
   });
+
+  it("Undo / Redo およびドラッグバッチ履歴まとめが正しく動作する", () => {
+    const store = useStudioStore.getState();
+    store.setLoadedProject({
+      projectDir: "/tmp/demo",
+      config: {
+        formatVersion: 1,
+        name: "demo",
+        width: 800,
+        height: 600,
+        clearColor: "#1a1a2e",
+        entryScene: "scenes/main.scene.json",
+      },
+      scenePath: "scenes/main.scene.json",
+      sceneData: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: { type: "Scene", name: "MainScene", children: [] },
+      },
+      files: { scenes: ["scenes/main.scene.json"], scripts: [], assets: [] },
+    });
+
+    const rootId = useStudioStore.getState().rootNode!.editorId;
+    const node = useStudioStore.getState().addNode(rootId, "Shape2D")!;
+    expect(useStudioStore.getState().past).toHaveLength(1);
+
+    // 連続ドラッグ（recordHistory: false）を 1 回の履歴にまとめる
+    useStudioStore.getState().beginHistoryBatch();
+    useStudioStore.getState().updateNodeProps(node.editorId, { x: 10 }, { recordHistory: false });
+    useStudioStore.getState().updateNodeProps(node.editorId, { x: 50 }, { recordHistory: false });
+    useStudioStore.getState().updateNodeProps(node.editorId, { x: 100 }, { recordHistory: false });
+    useStudioStore.getState().commitHistoryBatch();
+
+    expect(useStudioStore.getState().past).toHaveLength(2);
+    expect(useStudioStore.getState().rootNode?.children[0]?.props["x"]).toBe(100);
+
+    // Undo でドラッグ前（x: 0）に一気に戻る
+    useStudioStore.getState().undo();
+    expect(useStudioStore.getState().rootNode?.children[0]?.props["x"]).toBe(0);
+    expect(useStudioStore.getState().future).toHaveLength(1);
+
+    // Redo で x: 100 に戻る
+    useStudioStore.getState().redo();
+    expect(useStudioStore.getState().rootNode?.children[0]?.props["x"]).toBe(100);
+    expect(useStudioStore.getState().future).toHaveLength(0);
+
+    // Undo 後に新しい編集をすると Redo 履歴（future）がクリアされる
+    useStudioStore.getState().undo();
+    useStudioStore.getState().updateNodeProps(node.editorId, { y: 200 });
+    expect(useStudioStore.getState().future).toHaveLength(0);
+  });
 });
 

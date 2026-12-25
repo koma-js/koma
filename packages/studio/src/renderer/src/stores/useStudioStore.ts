@@ -21,6 +21,13 @@ export interface StudioLogEntry {
   timestamp: string;
 }
 
+export interface HistorySnapshot {
+  rootNode: EditorNode;
+  selectedNodeId: string | null;
+}
+
+const MAX_HISTORY_SIZE = 50;
+
 export interface StudioState {
   projectDir: string | null;
   config: ProjectConfig | null;
@@ -33,6 +40,9 @@ export interface StudioState {
   isPaused: boolean;
   showDebug: boolean;
   logs: StudioLogEntry[];
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
+  pendingHistorySnapshot: HistorySnapshot | null;
 
   setLoadedProject: (loaded: LoadedProject) => void;
   closeProject: () => void;
@@ -45,7 +55,15 @@ export interface StudioState {
     editorId: string,
     patch: { name?: string; tags?: string[]; script?: string | undefined },
   ) => void;
-  updateNodeProps: (editorId: string, propsPatch: Record<string, unknown>) => void;
+  updateNodeProps: (
+    editorId: string,
+    propsPatch: Record<string, unknown>,
+    options?: { recordHistory?: boolean },
+  ) => void;
+  beginHistoryBatch: () => void;
+  commitHistoryBatch: () => void;
+  undo: () => void;
+  redo: () => void;
   setFiles: (files: ProjectFilesSnapshot) => void;
   markSaved: () => void;
   setMode: (mode: StudioMode) => void;
@@ -116,6 +134,14 @@ function duplicateInTree(
   return changed ? { ...node, children: nextChildren } : node;
 }
 
+function pushPast(
+  past: HistorySnapshot[],
+  snapshot: HistorySnapshot,
+): HistorySnapshot[] {
+  const next = [...past, snapshot];
+  return next.length > MAX_HISTORY_SIZE ? next.slice(next.length - MAX_HISTORY_SIZE) : next;
+}
+
 export const useStudioStore = create<StudioState>((set, get) => ({
   projectDir: null,
   config: null,
@@ -128,6 +154,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   isPaused: false,
   showDebug: true,
   logs: [],
+  past: [],
+  future: [],
+  pendingHistorySnapshot: null,
 
   setLoadedProject: (loaded) => {
     const root = toEditorNode(loaded.sceneData.root);
@@ -142,6 +171,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isDirty: false,
       mode: "edit",
       isPaused: false,
+      past: [],
+      future: [],
+      pendingHistorySnapshot: null,
       logs: [
         ...state.logs,
         createLogEntry("info", `プロジェクト "${loaded.config.name}" を読み込みました。`),
@@ -160,12 +192,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       isDirty: false,
       mode: "edit",
       isPaused: false,
+      past: [],
+      future: [],
+      pendingHistorySnapshot: null,
     }),
 
   selectNode: (editorId) => set({ selectedNodeId: editorId }),
 
   addNode: (parentId, nodeType) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return null;
     const newNode = createDefaultEditorNode(nodeType);
     const nextRoot = mapEditorTree(rootNode, parentId, (parent) => ({
@@ -176,23 +211,27 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       rootNode: nextRoot,
       selectedNodeId: newNode.editorId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
     return newNode;
   },
 
   deleteNode: (editorId) => {
-    const { rootNode, selectedNodeId } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const nextRoot = removeEditorNode(rootNode, editorId);
     set({
       rootNode: nextRoot,
       selectedNodeId: selectedNodeId === editorId ? nextRoot.editorId : selectedNodeId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
   },
 
   duplicateNode: (editorId) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const target = findEditorNode(rootNode, editorId);
     if (!target) return;
@@ -202,20 +241,27 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       rootNode: nextRoot,
       selectedNodeId: copy.editorId,
       isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
     });
   },
 
   moveNodeOrder: (editorId, direction) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode || rootNode.editorId === editorId) return;
     const nextRoot = reorderInTree(rootNode, editorId, direction);
     if (nextRoot !== rootNode) {
-      set({ rootNode: nextRoot, isDirty: true });
+      set({
+        rootNode: nextRoot,
+        isDirty: true,
+        past: pushPast(past, { rootNode, selectedNodeId }),
+        future: [],
+      });
     }
   },
 
   updateNodeMeta: (editorId, patch) => {
-    const { rootNode } = get();
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return;
     const nextRoot = mapEditorTree(rootNode, editorId, (node) => ({
       ...node,
@@ -223,17 +269,77 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       tags: patch.tags !== undefined ? patch.tags : node.tags,
       script: "script" in patch ? patch.script : node.script,
     }));
-    set({ rootNode: nextRoot, isDirty: true });
+    set({
+      rootNode: nextRoot,
+      isDirty: true,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: [],
+    });
   },
 
-  updateNodeProps: (editorId, propsPatch) => {
-    const { rootNode } = get();
+  updateNodeProps: (editorId, propsPatch, options) => {
+    const { rootNode, selectedNodeId, past } = get();
     if (!rootNode) return;
     const nextRoot = mapEditorTree(rootNode, editorId, (node) => ({
       ...node,
       props: { ...node.props, ...propsPatch },
     }));
-    set({ rootNode: nextRoot, isDirty: true });
+    const shouldRecord = options?.recordHistory ?? true;
+    set({
+      rootNode: nextRoot,
+      isDirty: true,
+      ...(shouldRecord
+        ? { past: pushPast(past, { rootNode, selectedNodeId }), future: [] }
+        : {}),
+    });
+  },
+
+  beginHistoryBatch: () => {
+    const { rootNode, selectedNodeId } = get();
+    if (!rootNode) return;
+    set({ pendingHistorySnapshot: { rootNode, selectedNodeId } });
+  },
+
+  commitHistoryBatch: () => {
+    const { rootNode, pendingHistorySnapshot, past } = get();
+    if (!pendingHistorySnapshot) return;
+    if (!rootNode || pendingHistorySnapshot.rootNode === rootNode) {
+      set({ pendingHistorySnapshot: null });
+      return;
+    }
+    set({
+      past: pushPast(past, pendingHistorySnapshot),
+      future: [],
+      pendingHistorySnapshot: null,
+    });
+  },
+
+  undo: () => {
+    const { past, future, rootNode, selectedNodeId } = get();
+    if (past.length === 0 || !rootNode) return;
+    const previous = past[past.length - 1]!;
+    set({
+      rootNode: previous.rootNode,
+      selectedNodeId: previous.selectedNodeId,
+      past: past.slice(0, -1),
+      future: [...future, { rootNode, selectedNodeId }],
+      isDirty: true,
+      pendingHistorySnapshot: null,
+    });
+  },
+
+  redo: () => {
+    const { past, future, rootNode, selectedNodeId } = get();
+    if (future.length === 0 || !rootNode) return;
+    const next = future[future.length - 1]!;
+    set({
+      rootNode: next.rootNode,
+      selectedNodeId: next.selectedNodeId,
+      past: pushPast(past, { rootNode, selectedNodeId }),
+      future: future.slice(0, -1),
+      isDirty: true,
+      pendingHistorySnapshot: null,
+    });
   },
 
   setFiles: (files) => set({ files }),

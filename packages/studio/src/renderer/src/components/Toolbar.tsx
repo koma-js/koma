@@ -21,6 +21,10 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
   const togglePause = useStudioStore((s) => s.togglePause);
   const toggleDebug = useStudioStore((s) => s.toggleDebug);
   const closeProject = useStudioStore((s) => s.closeProject);
+  const canUndo = useStudioStore((s) => s.past.length > 0);
+  const canRedo = useStudioStore((s) => s.future.length > 0);
+  const undo = useStudioStore((s) => s.undo);
+  const redo = useStudioStore((s) => s.redo);
   const addLog = useStudioStore((s) => s.addLog);
   const [exporting, setExporting] = useState(false);
 
@@ -82,6 +86,24 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
       </div>
 
       <div className="studio-toolbar-group">
+        <button
+          type="button"
+          className="btn"
+          disabled={!canUndo || mode !== "edit"}
+          onClick={undo}
+          title="元に戻す (Ctrl+Z)"
+        >
+          ↶ 元に戻す
+        </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={!canRedo || mode !== "edit"}
+          onClick={redo}
+          title="やり直す (Ctrl+Y)"
+        >
+          ↷ やり直す
+        </button>
         <button type="button" className="btn" onClick={() => void onSave()}>
           保存 (Ctrl+S)
         </button>

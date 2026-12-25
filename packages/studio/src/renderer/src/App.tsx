@@ -18,6 +18,8 @@ export function App(): ReactNode {
   const rootNode = useStudioStore((s) => s.rootNode);
   const mode = useStudioStore((s) => s.mode);
   const markSaved = useStudioStore((s) => s.markSaved);
+  const undo = useStudioStore((s) => s.undo);
+  const redo = useStudioStore((s) => s.redo);
   const addLog = useStudioStore((s) => s.addLog);
 
   const handleSave = useCallback(async (): Promise<void> => {
@@ -32,17 +34,35 @@ export function App(): ReactNode {
     }
   }, [projectDir, scenePath, rootNode, markSaved, addLog]);
 
-  // Ctrl+S / Cmd+S で保存
+  // Ctrl+S / Ctrl+Z / Ctrl+Y ショートカット
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === "s") {
         e.preventDefault();
         void handleSave();
+        return;
+      }
+
+      if (mode !== "edit") return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+        return;
+      }
+
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        e.preventDefault();
+        redo();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave]);
+  }, [handleSave, mode, undo, redo]);
 
   if (!projectDir || !rootNode) {
     return <WelcomeScreen />;
