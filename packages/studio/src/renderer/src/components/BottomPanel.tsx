@@ -9,6 +9,7 @@ export function BottomPanel(): ReactNode {
   const files = useStudioStore((s) => s.files);
   const logs = useStudioStore((s) => s.logs);
   const setFiles = useStudioStore((s) => s.setFiles);
+  const openScriptTab = useStudioStore((s) => s.openScriptTab);
   const addLog = useStudioStore((s) => s.addLog);
   const clearLogs = useStudioStore((s) => s.clearLogs);
 
@@ -34,7 +35,19 @@ export function BottomPanel(): ReactNode {
       const added = await window.studioApi.createScript(projectDir, scriptName);
       const nextFiles = await window.studioApi.listProjectFiles(projectDir);
       setFiles(nextFiles);
+      const content = await window.studioApi.readTextFile(projectDir, added);
+      openScriptTab(added, content);
       addLog("info", `スクリプトを作成しました: ${added}`);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleOpenScript = async (scriptPath: string): Promise<void> => {
+    if (!projectDir || !window.studioApi) return;
+    try {
+      const content = await window.studioApi.readTextFile(projectDir, scriptPath);
+      openScriptTab(scriptPath, content);
     } catch (err) {
       addLog("error", err instanceof Error ? err.message : String(err));
     }
@@ -95,12 +108,22 @@ export function BottomPanel(): ReactNode {
               ))}
             </div>
             <div>
-              <div className="inspector-section-title">Scripts</div>
+              <div className="inspector-section-title">Scripts（クリックで編集）</div>
               {files.scripts.length === 0 ? (
                 <div style={{ color: "var(--text-muted)" }}>（なし）</div>
               ) : (
                 files.scripts.map((f) => (
-                  <div key={f} style={{ padding: "2px 0" }}>
+                  <div
+                    key={f}
+                    onClick={() => void handleOpenScript(f)}
+                    style={{
+                      padding: "2px 4px",
+                      cursor: "pointer",
+                      borderRadius: "3px",
+                      color: "var(--accent)",
+                    }}
+                    title="内蔵コードエディタで開く"
+                  >
                     {f}
                   </div>
                 ))

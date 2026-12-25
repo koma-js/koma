@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createProject, createScriptFile } from "../src/main/projectService.js";
 import {
   buildPreviewHtml,
+  collectKomaTypeDefinitions,
   collectScriptPaths,
   exportWebBuild,
 } from "../src/main/runtimeBundler.js";
@@ -97,6 +98,13 @@ describe("studio/runtimeBundler", () => {
     const js = await readFile(join(outDir, "game.js"), "utf-8");
     expect(js.length).toBeGreaterThan(0);
     expect(js).toContain("scripts/Player.ts");
+  });
+
+  it("collectKomaTypeDefinitions で Monaco 補完用の koma 型定義一式を収集できる", async () => {
+    const libs = await collectKomaTypeDefinitions();
+    const paths = libs.map((l) => l.filePath);
+    expect(paths).toContain("file:///node_modules/koma/package.json");
+    expect(paths).toContain("file:///node_modules/koma/dist/index.d.ts");
   });
 });
 

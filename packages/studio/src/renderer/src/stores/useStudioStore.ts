@@ -29,6 +29,12 @@ export interface HistorySnapshot {
 
 const MAX_HISTORY_SIZE = 50;
 
+export interface OpenScriptTab {
+  path: string;
+  content: string;
+  savedContent: string;
+}
+
 export interface StudioState {
   projectDir: string | null;
   config: ProjectConfig | null;
@@ -44,6 +50,8 @@ export interface StudioState {
   past: HistorySnapshot[];
   future: HistorySnapshot[];
   pendingHistorySnapshot: HistorySnapshot | null;
+  openScripts: OpenScriptTab[];
+  activeCenterTab: string;
 
   setLoadedProject: (loaded: LoadedProject) => void;
   closeProject: () => void;
@@ -73,6 +81,11 @@ export interface StudioState {
   undo: () => void;
   redo: () => void;
   setFiles: (files: ProjectFilesSnapshot) => void;
+  openScriptTab: (path: string, content: string) => void;
+  closeScriptTab: (path: string) => void;
+  setActiveCenterTab: (tab: string) => void;
+  updateOpenScriptContent: (path: string, content: string) => void;
+  markScriptSaved: (path: string, savedContent: string) => void;
   markSaved: () => void;
   setMode: (mode: StudioMode) => void;
   togglePause: () => void;
@@ -196,6 +209,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   past: [],
   future: [],
   pendingHistorySnapshot: null,
+  openScripts: [],
+  activeCenterTab: "viewport",
 
   setLoadedProject: (loaded) => {
     const root = toEditorNode(loaded.sceneData.root);
@@ -213,6 +228,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       past: [],
       future: [],
       pendingHistorySnapshot: null,
+      openScripts: [],
+      activeCenterTab: "viewport",
       logs: [
         ...state.logs,
         createLogEntry("info", `プロジェクト "${loaded.config.name}" を読み込みました。`),
@@ -234,6 +251,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       past: [],
       future: [],
       pendingHistorySnapshot: null,
+      openScripts: [],
+      activeCenterTab: "viewport",
     }),
 
   selectNode: (editorId) => set({ selectedNodeId: editorId }),
@@ -430,9 +449,50 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setFiles: (files) => set({ files }),
 
+  openScriptTab: (path, content) =>
+    set((state) => {
+      const existing = state.openScripts.find((t) => t.path === path);
+      if (existing) {
+        return { activeCenterTab: path };
+      }
+      return {
+        openScripts: [...state.openScripts, { path, content, savedContent: content }],
+        activeCenterTab: path,
+      };
+    }),
+
+  closeScriptTab: (path) =>
+    set((state) => {
+      const next = state.openScripts.filter((t) => t.path !== path);
+      const nextActive =
+        state.activeCenterTab === path
+          ? (next[next.length - 1]?.path ?? "viewport")
+          : state.activeCenterTab;
+      return { openScripts: next, activeCenterTab: nextActive };
+    }),
+
+  setActiveCenterTab: (tab) => set({ activeCenterTab: tab }),
+
+  updateOpenScriptContent: (path, content) =>
+    set((state) => ({
+      openScripts: state.openScripts.map((t) => (t.path === path ? { ...t, content } : t)),
+    })),
+
+  markScriptSaved: (path, savedContent) =>
+    set((state) => ({
+      openScripts: state.openScripts.map((t) =>
+        t.path === path ? { ...t, content: savedContent, savedContent } : t,
+      ),
+    })),
+
   markSaved: () => set({ isDirty: false }),
 
-  setMode: (mode) => set({ mode, isPaused: false }),
+  setMode: (mode) =>
+    set((state) => ({
+      mode,
+      isPaused: false,
+      activeCenterTab: mode === "play" ? "viewport" : state.activeCenterTab,
+    })),
 
   togglePause: () => set((s) => ({ isPaused: s.mode === "play" ? !s.isPaused : false })),
 

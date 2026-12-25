@@ -21,11 +21,24 @@ function boolProp(props: Record<string, unknown>, key: string, fallback: boolean
  * 右ペイン：選択中ノードのプロパティ編集インスペクタ
  */
 export function InspectorPanel(): ReactNode {
+  const projectDir = useStudioStore((s) => s.projectDir);
   const rootNode = useStudioStore((s) => s.rootNode);
   const selectedNodeId = useStudioStore((s) => s.selectedNodeId);
   const files = useStudioStore((s) => s.files);
   const updateNodeMeta = useStudioStore((s) => s.updateNodeMeta);
   const updateNodeProps = useStudioStore((s) => s.updateNodeProps);
+  const openScriptTab = useStudioStore((s) => s.openScriptTab);
+  const addLog = useStudioStore((s) => s.addLog);
+
+  const handleOpenSelectedScript = async (scriptPath: string): Promise<void> => {
+    if (!projectDir || !window.studioApi || !scriptPath) return;
+    try {
+      const content = await window.studioApi.readTextFile(projectDir, scriptPath);
+      openScriptTab(scriptPath, content);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const node = findEditorNode(rootNode, selectedNodeId);
 
@@ -92,20 +105,32 @@ export function InspectorPanel(): ReactNode {
           </div>
           <div className="inspector-row">
             <span className="inspector-label">スクリプト</span>
-            <select
-              className="select"
-              value={node.script ?? ""}
-              onChange={(e) =>
-                updateNodeMeta(node.editorId, { script: e.target.value || undefined })
-              }
-            >
-              <option value="">（なし）</option>
-              {files.scripts.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", gap: "4px", width: "100%" }}>
+              <select
+                className="select"
+                value={node.script ?? ""}
+                onChange={(e) =>
+                  updateNodeMeta(node.editorId, { script: e.target.value || undefined })
+                }
+              >
+                <option value="">（なし）</option>
+                {files.scripts.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {node.script && (
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ whiteSpace: "nowrap" }}
+                  onClick={() => void handleOpenSelectedScript(node.script!)}
+                >
+                  編集
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

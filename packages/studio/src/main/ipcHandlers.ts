@@ -14,7 +14,7 @@ import {
   saveScene,
   writeProjectTextFile,
 } from "./projectService.js";
-import { buildPreviewHtml, exportWebBuild } from "./runtimeBundler.js";
+import { buildPreviewHtml, collectKomaTypeDefinitions, exportWebBuild } from "./runtimeBundler.js";
 
 /**
  * Studio 用 IPC ハンドラ一式を登録する
@@ -120,5 +120,7 @@ export function registerIpcHandlers(): void {
     async (_event, projectDir: string, outDir: string, sceneData?: SceneData) =>
       exportWebBuild(projectDir, outDir, sceneData),
   );
+
+  ipcMain.handle(IPC_CHANNELS.GET_KOMA_TYPES, async () => collectKomaTypeDefinitions());
 }
 
