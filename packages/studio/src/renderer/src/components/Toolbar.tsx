@@ -27,12 +27,12 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
   const addLog = useStudioStore((s) => s.addLog);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<"web" | "desktop" | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleExportWeb = async (): Promise<void> => {
     if (!projectDir || !rootNode || !window.studioApi) return;
-    setExporting(true);
+    setExporting("web");
     try {
       const outDir = await window.studioApi.selectDirectory("Web (HTML5) 書き出し先フォルダを選択");
       if (!outDir) return;
@@ -48,7 +48,33 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
     } catch (err) {
       addLog("error", `Web 書き出しに失敗しました: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setExporting(false);
+      setExporting(null);
+    }
+  };
+
+  const handleExportDesktop = async (): Promise<void> => {
+    if (!projectDir || !rootNode || !window.studioApi) return;
+    setExporting("desktop");
+    addLog("info", "デスクトップアプリの書き出しを開始します（初回は Electron バイナリ取得のため時間がかかる場合があります）...");
+    try {
+      const outDir = await window.studioApi.selectDirectory("デスクトップアプリ (.exe / .app) 書き出し先フォルダを選択");
+      if (!outDir) return;
+      const result = await window.studioApi.exportDesktopBuild(
+        projectDir,
+        outDir,
+        toSceneData(rootNode),
+      );
+      addLog(
+        "info",
+        `デスクトップアプリ書き出しが完了しました: ${result.appPaths.join(", ")}`,
+      );
+    } catch (err) {
+      addLog(
+        "error",
+        `デスクトップアプリ書き出しに失敗しました: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -127,10 +153,19 @@ export function Toolbar({ onSave }: ToolbarProps): ReactNode {
         <button
           type="button"
           className="btn"
-          disabled={exporting}
+          disabled={exporting !== null}
           onClick={() => void handleExportWeb()}
         >
-          {exporting ? "書き出し中..." : "Web 書き出し"}
+          {exporting === "web" ? "書き出し中..." : "Web 書き出し"}
+        </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={exporting !== null}
+          onClick={() => void handleExportDesktop()}
+          title="Windows (.exe) / macOS (.app) 実行可能パッケージを出力"
+        >
+          {exporting === "desktop" ? "書き出し中..." : "アプリ書き出し"}
         </button>
       </div>
 

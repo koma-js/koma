@@ -35,6 +35,8 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.BUNDLE_PREVIEW, projectDir, sceneData, debug),
   exportWebBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
     ipcRenderer.invoke(IPC_CHANNELS.EXPORT_WEB_BUILD, projectDir, outDir, sceneData),
+  exportDesktopBuild: (projectDir: string, outDir: string, sceneData?: SceneData) =>
+    ipcRenderer.invoke(IPC_CHANNELS.EXPORT_DESKTOP_BUILD, projectDir, outDir, sceneData),
   getKomaTypes: () => ipcRenderer.invoke(IPC_CHANNELS.GET_KOMA_TYPES),
   watchProject: (projectDir) => ipcRenderer.invoke(IPC_CHANNELS.WATCH_PROJECT, projectDir),
   unwatchProject: () => ipcRenderer.invoke(IPC_CHANNELS.UNWATCH_PROJECT),

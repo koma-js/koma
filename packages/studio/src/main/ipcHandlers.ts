@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import type { SceneData } from "koma";
 import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
+import { exportDesktopBuild } from "./desktopExporter.js";
 import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
 import {
   createProject,
@@ -127,6 +128,12 @@ export function registerIpcHandlers(): void {
     IPC_CHANNELS.EXPORT_WEB_BUILD,
     async (_event, projectDir: string, outDir: string, sceneData?: SceneData) =>
       exportWebBuild(projectDir, outDir, sceneData),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.EXPORT_DESKTOP_BUILD,
+    async (_event, projectDir: string, outDir: string, sceneData?: SceneData) =>
+      exportDesktopBuild(projectDir, outDir, sceneData),
   );
 
   ipcMain.handle(IPC_CHANNELS.GET_KOMA_TYPES, async () => collectKomaTypeDefinitions());
