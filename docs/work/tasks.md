@@ -147,6 +147,18 @@
 - [x] Studio Phase 4：書き出しアプリアイコン設定（`ProjectConfig.icon`）
 - [x] Studio Phase 4：`koma Studio` 本体の配布パッケージング設定・ワークフロー整備
 - [x] Studio Phase 4：ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
-- [ ] ドキュメント拡充（`apps/docs-web`）：`koma Studio` の操作ガイド・チュートリアルページ追加
+
+---
+
+## 現在のフェーズ：ドキュメント拡充（`apps/docs-web`）
+- [x] `docs/studio/` 基礎ページ作成（`intro.md`: 概要・導入・4ペイン構成、`02-scene-and-viewport.md`: 階層操作・2D ビューポート）
+- [x] `docs/studio/` スクリプト＆拡張機能ページ作成（`03-scripting-and-props.md`、`04-modules-and-prefabs.md`、`05-multiscene-and-export.md`）
+- [x] 実践チュートリアル作成（コイン収集ミニゲームのステップバイステップガイド）
+- [x] サイドバー・ナビバー（「Studio」タブ追加）・`/download` ページの最新化
+- [x] `apps/docs-web` のビルド・リンク切れ確認
+
+---
+
+## 今後のフェーズ
 - [ ] `koma` 本体（`v0.5.0`〜`v1.0.0`）：npm 公開準備・API 安定化・オーディオ／入力／物理のさらなる拡充
 
