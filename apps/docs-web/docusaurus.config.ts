@@ -70,6 +70,12 @@ const config: Config = {
           label: "ガイド",
         },
         {
+          type: "docSidebar",
+          sidebarId: "studioSidebar",
+          position: "left",
+          label: "Studio",
+        },
+        {
           to: "/playground",
           label: "プレイグラウンド",
           position: "left",

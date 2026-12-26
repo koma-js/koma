@@ -20,26 +20,40 @@ export default function Download(): ReactNode {
             margin: "2rem 0",
           }}
         >
-          <h2 style={{ marginTop: 0 }}>現在のステータス：開発準備中（Coming Soon）</h2>
+          <h2 style={{ marginTop: 0 }}>最新版：koma Studio v0.4.3</h2>
           <p>
-            現在、コアフレームワーク（<code>koma v0.4.0</code>）の基盤およびシリアライズ境界の実装が完了し、
-            <code>koma Studio</code> の開発に向けた準備を進めています。
+            4ペインのビジュアルエディタ、内蔵 Monaco TypeScript エディタ、プレハブ機能、
+            <code>TileMap</code> / <code>ParticleSystem</code> 編集、Web・デスクトップアプリ書き出しに対応しています。
           </p>
-          <p style={{ marginBottom: 0 }}>
-            インストーラ（Windows / macOS）が公開され次第、{" "}
-            <a href="https://github.com/koma-js/koma/releases" target="_blank" rel="noreferrer">
-              GitHub Releases
-            </a>{" "}
-            よりダウンロードできるようになります。
-          </p>
+          <ul>
+            <li><strong>Windows</strong>：<code>koma Studio Setup x.x.x.exe</code>（NSIS インストーラ）</li>
+            <li><strong>macOS</strong>：<code>koma Studio-x.x.x.dmg</code></li>
+            <li><strong>Linux</strong>：<code>koma Studio-x.x.x.AppImage</code></li>
+          </ul>
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "1rem" }}>
+            <a
+              className="button button--primary"
+              href="https://github.com/koma-js/koma/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub Releases からダウンロード
+            </a>
+            <Link className="button button--secondary" to="/docs/studio/intro">
+              Studio ガイドを読む
+            </Link>
+            <Link className="button button--secondary" to="/docs/studio/tutorial-coin-game">
+              チュートリアルを試す
+            </Link>
+          </div>
         </div>
 
-        <h2>コードベースで今すぐ始める</h2>
+        <h2>コードベースで始める</h2>
         <p>
-          フレームワーク単体（<code>packages/koma</code>）はすでにご利用いただけます。
+          フレームワーク単体（<code>packages/koma</code>）を使ってコードだけで開発することもできます。
         </p>
-        <Link className="button button--primary" to="/docs/guide/intro">
-          クイックスタートを見る
+        <Link className="button button--outline button--primary" to="/docs/guide/intro">
+          フレームワーク クイックスタートを見る
         </Link>
       </main>
     </Layout>
