@@ -31,7 +31,7 @@ describe("fileWatcher", () => {
   it("ignores hidden, temp, and build directories", () => {
     expect(isIgnoredWatchPath(".git/index")).toBe(true);
     expect(isIgnoredWatchPath(".koma/cache.json")).toBe(true);
-    expect(isIgnoredWatchPath("node_modules/koma/index.js")).toBe(true);
+    expect(isIgnoredWatchPath("node_modules/koma-js/index.js")).toBe(true);
     expect(isIgnoredWatchPath("scripts/Player.ts.tmp")).toBe(true);
     expect(isIgnoredWatchPath("scripts/Player.ts~")).toBe(true);
     expect(isIgnoredWatchPath("scripts/Player.ts")).toBe(false);

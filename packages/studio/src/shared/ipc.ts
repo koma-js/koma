@@ -1,4 +1,4 @@
-import type { NodeData, SceneData } from "koma";
+import type { NodeData, SceneData } from "koma-js";
 
 /** `koma.project.json` の現行フォーマットバージョン */
 export const PROJECT_FORMAT_VERSION = 1 as const;

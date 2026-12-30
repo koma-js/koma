@@ -32,6 +32,7 @@ export type {
   TextDrawStyle,
 } from "./Platform.js";
 export { Scene, type SceneLifecycleHook } from "./Scene.js";
+export { Timer, type TimerOptions } from "./Timer.js";
 export {
   type DeserializeOptions,
   type NodeCodec,

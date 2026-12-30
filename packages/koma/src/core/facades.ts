@@ -81,6 +81,12 @@ export const audio = {
   playBgm(key: string, options?: AudioPlayOptions): void {
     requireProvider().audio.playBgm(key, options);
   },
+  pauseBgm(): void {
+    requireProvider().audio.pauseBgm();
+  },
+  resumeBgm(): void {
+    requireProvider().audio.resumeBgm();
+  },
   stopBgm(): void {
     requireProvider().audio.stopBgm();
   },

@@ -13,7 +13,7 @@ sidebar_position: 6
 `Tween` は `Node` を継承しているため、対象ノードの子として `add` すると親の破棄と同時に自動停止します。
 
 ```ts
-import { Easing, Tween } from "koma/tween";
+import { Easing, Tween } from "koma-js/tween";
 
 const tween = player.add(new Tween());
 tween
@@ -34,7 +34,7 @@ tween
 `ParticleSystem` は 1 粒ずつ `Node` を作らず、内部の配列プールで高速に一括更新・描画する `Node2D` です。
 
 ```ts
-import { ParticleSystem } from "koma/particles";
+import { ParticleSystem } from "koma-js/particles";
 
 const spark = scene.add(
   new ParticleSystem({
@@ -63,7 +63,7 @@ spark.burst(24);
 `TileMap` は 2 次元配列データを一括描画し、座標変換と簡易的な壁判定を提供します。
 
 ```ts
-import { TileMap } from "koma/tilemap";
+import { TileMap } from "koma-js/tilemap";
 
 const map = scene.add(
   new TileMap({

@@ -1,4 +1,4 @@
-import { KOMA_VERSION } from "koma";
+import { KOMA_VERSION } from "koma-js";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 

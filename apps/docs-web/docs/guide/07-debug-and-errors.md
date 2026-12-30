@@ -24,7 +24,7 @@ sidebar_position: 7
 ループ内の例外や `Sprite` / `TileMap` の非同期画像ロード失敗は `game.onError` シグナルで一元的に受け取れます。
 
 ```ts
-import { Game, KomaError } from "koma";
+import { Game, KomaError } from "koma-js";
 
 const game = new Game({ width: 800, height: 600 });
 
@@ -47,7 +47,7 @@ game.onError.connect((err) => {
 `Platform` 層が抽象化されているため、Vitest 等を使ってブラウザを開かずに Node.js 上でゲームロジックをテストできます。
 
 ```ts
-import { Game, Node2D, Scene, createHeadlessPlatform } from "koma";
+import { Game, Node2D, Scene, createHeadlessPlatform } from "koma-js";
 
 const platform = createHeadlessPlatform(800, 600);
 const game = new Game({ platform });

@@ -46,7 +46,7 @@ const child = parent.add(new Node2D().pos(20, 0));
 スコア表示や HP バーなどカメラの影響を受けずに画面固定したいノードは `UILayer` の配下に配置します。
 
 ```ts
-import { Camera2D, Shape2D, Text2D, UILayer } from "koma";
+import { Camera2D, Shape2D, Text2D, UILayer } from "koma-js";
 
 // プレイヤーにカメラを追従させる（ズーム 1.5 倍）
 const player = scene.add(Shape2D.rect(36, 36, { fillColor: "#4cc9f0" })).pos(400, 300);

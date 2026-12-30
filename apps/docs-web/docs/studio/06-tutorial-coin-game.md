@@ -24,7 +24,7 @@ sidebar_position: 6
 5. 開いた `scripts/Player.ts` を次のように編集して `Ctrl+S` で保存します。
 
 ```ts
-import { Collider2D, Node2D, Text2D, input } from "koma";
+import { Collider2D, Node2D, Text2D, input } from "koma-js";
 
 export default class Player extends Node2D {
   speed = 240;

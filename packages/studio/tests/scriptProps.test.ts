@@ -4,7 +4,7 @@ import { extractScriptProperties } from "../src/renderer/src/utils/scriptProps.j
 describe("scriptProps", () => {
   it("extracts public primitive fields with default values", () => {
     const code = `
-import { Node2D } from "koma";
+import { Node2D } from "koma-js";
 
 export default class Player extends Node2D {
   speed = 200;

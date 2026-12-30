@@ -13,7 +13,7 @@ sidebar_position: 2
 `Scene` をルート（根）として、`node.add(child)` で子ノードを追加します。
 
 ```ts
-import { Node, Scene, Sprite } from "koma";
+import { Node, Scene, Sprite } from "koma-js";
 
 const scene = new Scene("Main");
 const player = scene.add(new Node("Player"));

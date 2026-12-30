@@ -1,4 +1,4 @@
-import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma";
+import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma-js";
 
 /** Studio で追加可能な標準ノード型 */
 export const CREATABLE_NODE_TYPES = [

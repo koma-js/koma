@@ -13,6 +13,11 @@ export class WebAudio implements AudioBackend {
   private masterGain: GainNode | null = null;
   private bgmSource: AudioBufferSourceNode | null = null;
   private bgmGain: GainNode | null = null;
+  private bgmBuffer: AudioBuffer | null = null;
+  private bgmOptions: AudioPlayOptions = {};
+  private bgmStartTime = 0;
+  private bgmOffset = 0;
+  private bgmPaused = false;
   private masterVolume = 1;
   private readonly assets?: AssetBackend;
 
@@ -75,6 +80,13 @@ export class WebAudio implements AudioBackend {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = options.loop ?? false;
+    if (
+      options.playbackRate !== undefined &&
+      Number.isFinite(options.playbackRate) &&
+      options.playbackRate > 0
+    ) {
+      source.playbackRate.value = options.playbackRate;
+    }
 
     const gain = ctx.createGain();
     gain.gain.value = clamp(options.volume ?? 1, 0, 1);
@@ -95,6 +107,15 @@ export class WebAudio implements AudioBackend {
       );
       return;
     }
+    this.bgmBuffer = buffer;
+    this.bgmOptions = { ...options };
+    this.bgmOffset = 0;
+    this.bgmPaused = false;
+    this.startBgmFromOffset(0);
+  }
+
+  private startBgmFromOffset(offset: number): void {
+    if (!this.bgmBuffer) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
@@ -103,18 +124,63 @@ export class WebAudio implements AudioBackend {
     }
 
     const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = options.loop ?? true;
+    source.buffer = this.bgmBuffer;
+    source.loop = this.bgmOptions.loop ?? true;
+    const rate =
+      this.bgmOptions.playbackRate !== undefined &&
+      Number.isFinite(this.bgmOptions.playbackRate) &&
+      this.bgmOptions.playbackRate > 0
+        ? this.bgmOptions.playbackRate
+        : 1;
+    source.playbackRate.value = rate;
 
     const gain = ctx.createGain();
-    gain.gain.value = clamp(options.volume ?? 1, 0, 1);
+    gain.gain.value = clamp(this.bgmOptions.volume ?? 1, 0, 1);
 
     source.connect(gain);
     gain.connect(this.masterGain);
-    source.start(0);
+
+    const safeOffset =
+      this.bgmBuffer.duration > 0 ? offset % this.bgmBuffer.duration : 0;
+    source.start(0, safeOffset);
 
     this.bgmSource = source;
     this.bgmGain = gain;
+    this.bgmStartTime = ctx.currentTime;
+  }
+
+  pauseBgm(): void {
+    if (!this.bgmSource || this.bgmPaused || !this.ctx || !this.bgmBuffer) return;
+    const rate =
+      this.bgmOptions.playbackRate !== undefined &&
+      Number.isFinite(this.bgmOptions.playbackRate) &&
+      this.bgmOptions.playbackRate > 0
+        ? this.bgmOptions.playbackRate
+        : 1;
+    const elapsed = (this.ctx.currentTime - this.bgmStartTime) * rate;
+    this.bgmOffset += Math.max(0, elapsed);
+    if ((this.bgmOptions.loop ?? true) && this.bgmBuffer.duration > 0) {
+      this.bgmOffset %= this.bgmBuffer.duration;
+    }
+
+    try {
+      this.bgmSource.stop();
+    } catch {
+      // 既に停止している場合は無視
+    }
+    this.bgmSource.disconnect();
+    this.bgmSource = null;
+    if (this.bgmGain) {
+      this.bgmGain.disconnect();
+      this.bgmGain = null;
+    }
+    this.bgmPaused = true;
+  }
+
+  resumeBgm(): void {
+    if (!this.bgmPaused || !this.bgmBuffer) return;
+    this.bgmPaused = false;
+    this.startBgmFromOffset(this.bgmOffset);
   }
 
   stopBgm(): void {
@@ -131,6 +197,9 @@ export class WebAudio implements AudioBackend {
       this.bgmGain.disconnect();
       this.bgmGain = null;
     }
+    this.bgmBuffer = null;
+    this.bgmOffset = 0;
+    this.bgmPaused = false;
   }
 
   setMasterVolume(volume: number): void {

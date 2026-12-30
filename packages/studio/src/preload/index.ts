@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { NodeData, SceneData } from "koma";
+import type { NodeData, SceneData } from "koma-js";
 import { IPC_CHANNELS, type ProjectConfig, type StudioBridgeApi } from "../shared/ipc.js";
 
 // contextBridge 経由でレンダラーへ型付き IPC API を公開する

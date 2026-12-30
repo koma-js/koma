@@ -141,7 +141,7 @@
 
 ---
 
-## 今後のフェーズ（Studio Phase 4 〜）
+## `packages/studio/`（`koma` Studio）Phase 4 モジュール・プレハブ・配布整備（完了済み）
 - [x] Studio Phase 4：拡張モジュール対応（`TileMap` / `ParticleSystem` の追加・インスペクタ編集・ビューポート表示・ランタイム登録）
 - [x] Studio Phase 4：プレハブ（`prefabs/*.prefab.json` の保存・一覧からのインスタンス配置）機能
 - [x] Studio Phase 4：書き出しアプリアイコン設定（`ProjectConfig.icon`）
@@ -150,7 +150,7 @@
 
 ---
 
-## 現在のフェーズ：ドキュメント拡充（`apps/docs-web`）
+## ドキュメント拡充（`apps/docs-web`）（完了済み）
 - [x] `docs/studio/` 基礎ページ作成（`intro.md`: 概要・導入・4ペイン構成、`02-scene-and-viewport.md`: 階層操作・2D ビューポート）
 - [x] `docs/studio/` スクリプト＆拡張機能ページ作成（`03-scripting-and-props.md`、`04-modules-and-prefabs.md`、`05-multiscene-and-export.md`）
 - [x] 実践チュートリアル作成（コイン収集ミニゲームのステップバイステップガイド）
@@ -159,6 +159,15 @@
 
 ---
 
+## 現在のフェーズ：`koma-js`（`packages/koma`）`v0.5.0` 機能拡充＆npm テスト公開準備
+- [x] コア機能拡充（`Node.getChildren` / `getNodesByTag` / `getNodeByTag`、`Timer` ノード＆ `after` / `every` ヘルパー）
+- [x] 2D 機能拡充（`AnimatedSprite` スプライトシート再生・`NodeCodec` 対応、`Camera2D` の `screenToWorld` / `worldToScreen` / `shake`）
+- [x] オーディオ補強（`AudioPlayOptions.playbackRate`、`WebAudio.pauseBgm` / `resumeBgm`）
+- [x] npm 公開準備（パッケージ名を `koma-js` へ統一、`packages/koma/README.md`・`package.json` メタデータ整備、`pnpm pack` 検証）
+- [x] `v0.5.0` ユニットテスト追加および全ワークスペース `typecheck` / `test` / `build` 通過確認
+
+---
+
 ## 今後のフェーズ
-- [ ] `koma` 本体（`v0.5.0`〜`v1.0.0`）：npm 公開準備・API 安定化・オーディオ／入力／物理のさらなる拡充
+- [ ] `koma-js` `v1.0.0` 正式リリースに向けた API 安定化・Studio / docs-web の `v0.5.0` 対応
 

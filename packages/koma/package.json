@@ -1,8 +1,26 @@
 {
-  "name": "koma",
-  "version": "0.4.1",
+  "name": "koma-js",
+  "version": "0.5.0",
   "license": "MIT",
   "description": "初心者にも扱いやすい 2D ゲームフレームワーク",
+  "author": "koma-js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/koma-js/koma.git",
+    "directory": "packages/koma"
+  },
+  "homepage": "https://koma-js.github.io/koma/",
+  "bugs": {
+    "url": "https://github.com/koma-js/koma/issues"
+  },
+  "keywords": [
+    "2d",
+    "game-engine",
+    "game-framework",
+    "canvas",
+    "typescript",
+    "koma"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

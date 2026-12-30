@@ -133,5 +133,29 @@ describe("backends/Canvas2DRenderer", () => {
     );
     expect(ctxMock.drawImage).toHaveBeenCalledWith(imgMock, 32, 0, 32, 32, 0, 0, 32, 32);
   });
+
+  it("HeadlessAudio で playbackRate と pauseBgm / resumeBgm が動作する", () => {
+    const platform = createHeadlessPlatform();
+    new Game({ platform });
+
+    audio.play("coin", { volume: 0.8, playbackRate: 1.25 });
+    expect(platform.audio.playedSounds[0]).toEqual({
+      key: "coin",
+      options: { volume: 0.8, playbackRate: 1.25 },
+    });
+
+    audio.playBgm("bgm_main", { playbackRate: 1.0 });
+    expect(platform.audio.currentBgm).toBe("bgm_main");
+    expect(platform.audio.bgmPaused).toBe(false);
+
+    audio.pauseBgm();
+    expect(platform.audio.bgmPaused).toBe(true);
+
+    audio.resumeBgm();
+    expect(platform.audio.bgmPaused).toBe(false);
+
+    audio.stopBgm();
+    expect(platform.audio.currentBgm).toBeNull();
+  });
 });
 

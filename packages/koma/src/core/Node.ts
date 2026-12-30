@@ -179,6 +179,47 @@ export class Node implements SignalOwner {
   }
 
   /**
+   * 直接の子ノード一覧（`ctor` 指定時はその型に一致するもののみ）を配列で取得する
+   */
+  getChildren<T extends Node = Node>(ctor?: NodeConstructor<T>): T[] {
+    if (!ctor) {
+      return [...this._children] as T[];
+    }
+    return this._children.filter((child): child is T => child instanceof ctor);
+  }
+
+  /**
+   * 子孫ノードから指定したタグを持つ最初のノードを再帰検索する。
+   */
+  getNodeByTag<T extends Node = Node>(tag: string, ctor?: NodeConstructor<T>): T | null {
+    for (const child of this._children) {
+      if (child.hasTag(tag) && (!ctor || child instanceof ctor)) {
+        return child as T;
+      }
+      const found = child.getNodeByTag(tag, ctor);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /**
+   * 子孫ノードから指定したタグを持つすべてのノードを再帰検索して配列で返す。
+   */
+  getNodesByTag<T extends Node = Node>(tag: string, ctor?: NodeConstructor<T>): T[] {
+    const result: T[] = [];
+    const visit = (node: Node): void => {
+      for (const child of node._children) {
+        if (child.hasTag(tag) && (!ctor || child instanceof ctor)) {
+          result.push(child as T);
+        }
+        visit(child);
+      }
+    };
+    visit(this);
+    return result;
+  }
+
+  /**
    * 子孫ノードから指定した名前のノードを再帰検索する。
    * `ctor` を指定すると実行時型チェックも行う。
    */
@@ -240,6 +281,53 @@ export class Node implements SignalOwner {
   /** ノード破棄時（1回のみ）のフックを登録する */
   onDestroy(handler: DestroyHook): Unsubscribe {
     return this.addHook(this.destroyHooks, handler);
+  }
+
+  /**
+   * 指定秒数後にコールバックを 1 回だけ実行する（このノードが破棄されると自動キャンセルされる）
+   */
+  after(seconds: number, callback: () => void): Unsubscribe {
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      throw new KomaError(
+        "INVALID_ARGUMENT",
+        `after() の待機秒数は 0 より大きい数値である必要があります: ${seconds}`,
+      );
+    }
+    let elapsed = 0;
+    const unsub = this.onUpdate((dt) => {
+      elapsed += dt;
+      if (elapsed >= seconds) {
+        unsub();
+        callback();
+      }
+    });
+    return unsub;
+  }
+
+  /**
+   * 指定秒数ごとにコールバックを繰り返し実行する（このノードが破棄されると自動停止する）
+   */
+  every(seconds: number, callback: () => void): Unsubscribe {
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      throw new KomaError(
+        "INVALID_ARGUMENT",
+        `every() の間隔秒数は 0 より大きい数値である必要があります: ${seconds}`,
+      );
+    }
+    let elapsed = 0;
+    let active = true;
+    const unsub = this.onUpdate((dt) => {
+      elapsed += dt;
+      while (active && elapsed >= seconds) {
+        elapsed -= seconds;
+        callback();
+        if (this.isDestroyed) break;
+      }
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
   }
 
   // --- クラス継承用ライフサイクルメソッド（サブクラスでオーバーライド） ---

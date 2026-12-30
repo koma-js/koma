@@ -11,7 +11,8 @@
 - [studio@v0.2.0](./changelogs/studio/v0/v0.2.0.md) (2026-12-25) — Studio Phase 2（Undo/Redo・階層操作・ギズモ・内蔵 Monaco エディタ・File Watcher・スクリプトプロパティ編集）
 - [studio@v0.1.0](./changelogs/studio/v0/v0.1.0.md) (2026-12-24) — `koma` Studio（Electron ビジュアルエディタ）Phase 1 MVP リリース
 
-## `koma`（v0.x）
+## `koma-js`（v0.x）
+- [v0.5.0](./changelogs/koma/v0/v0.5.0.md) (2026-12-30) — `Node` タグ検索・`Timer`・`AnimatedSprite`・`Camera2D` 拡張・オーディオ補強・npm 公開準備（`koma-js`）
 - [v0.4.1](./changelogs/koma/v0/v0.4.1.md) (2026-12-24) — `Signal` 等の `Array.from` 修正と公式サイト（検索・ガイド・プレイグラウンド・リリースノート）拡充
 - [v0.4.0](./changelogs/koma/v0/v0.4.0.md) (2026-12-23) — データシリアライズ境界（`SceneLoader` / `NodeRegistry`）の実装
 - [v0.3.0](./changelogs/koma/v0/v0.3.0.md) (2026-12-23) — 拡張モジュール（`Tween` / `ParticleSystem` / `TileMap`）とサブパス `exports` を追加

@@ -64,7 +64,7 @@ export function extractKomaExportSymbols(libs: readonly KomaTypeLib[]): KomaExpo
 
   // package.json の exports からエントリポイントとモジュール名を解決する
   const entryPoints: Array<{ moduleName: string; filePath: string }> = [];
-  const pkgRaw = fileMap.get("file:///node_modules/koma/package.json");
+  const pkgRaw = fileMap.get("file:///node_modules/koma-js/package.json");
   if (pkgRaw) {
     try {
       const pkg = JSON.parse(pkgRaw) as {
@@ -78,15 +78,15 @@ export function extractKomaExportSymbols(libs: readonly KomaTypeLib[]): KomaExpo
         const rel = target.types.replace(/^\.\//, "");
         entryPoints.push({
           moduleName,
-          filePath: `file:///node_modules/koma/${rel}`,
+          filePath: `file:///node_modules/koma-js/${rel}`,
         });
       }
     } catch {
       // package.json パース失敗時はフォールバック
     }
   }
-  if (entryPoints.length === 0 && fileMap.has("file:///node_modules/koma/dist/index.d.ts")) {
-    entryPoints.push({ moduleName: "koma", filePath: "file:///node_modules/koma/dist/index.d.ts" });
+  if (entryPoints.length === 0 && fileMap.has("file:///node_modules/koma-js/dist/index.d.ts")) {
+    entryPoints.push({ moduleName: "koma", filePath: "file:///node_modules/koma-js/dist/index.d.ts" });
   }
 
   const results: KomaExportSymbol[] = [];

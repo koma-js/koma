@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
-import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma";
+import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma-js";
 import {
   type LoadedProject,
   PROJECT_FORMAT_VERSION,
@@ -224,7 +224,7 @@ export async function createScriptFile(
   }
 
   await mkdir(join(projectDir, "scripts"), { recursive: true });
-  const template = `import { Node2D, input } from "koma";
+  const template = `import { Node2D, input } from "koma-js";
 
 export default class ${className} extends Node2D {
   speed = 200;

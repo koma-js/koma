@@ -7,7 +7,7 @@ sidebar_position: 1
 `koma.js` では、エラーの原因と対処をすぐ特定できるよう **`KomaError`** により `[koma EXXXX]` 形式でエラー番号と文字列コードを付与しています。
 
 ```ts
-import { KomaError } from "koma";
+import { KomaError } from "koma-js";
 
 game.onError.connect((err) => {
   if (err instanceof KomaError) {

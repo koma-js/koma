@@ -1,6 +1,7 @@
 import { warnOnce } from "../core/errors.js";
 import type { NodeRegistry } from "../core/serialization.js";
 import { Color } from "../math/Color.js";
+import { AnimatedSprite, type SpriteAnimation } from "./AnimatedSprite.js";
 import { Camera2D } from "./Camera2D.js";
 import { Collider2D, type ColliderShape } from "./Collider2D.js";
 import { Node2D } from "./Node2D.js";
@@ -75,6 +76,54 @@ export function register2DCodecs(registry: NodeRegistry): NodeRegistry {
         alpha: typeof props.alpha === "number" ? props.alpha : undefined,
         flipX: typeof props.flipX === "boolean" ? props.flipX : undefined,
         flipY: typeof props.flipY === "boolean" ? props.flipY : undefined,
+      });
+      return applyNode2DProps(sprite, props);
+    },
+  });
+
+  registry.register<AnimatedSprite>({
+    type: "AnimatedSprite",
+    serialize: (node) => {
+      const props = serializeNode2DProps(node);
+      if (typeof node.source === "string") {
+        props.source = node.source;
+      }
+      props.frameWidth = node.frameWidth;
+      props.frameHeight = node.frameHeight;
+      if (node.columns !== undefined) props.columns = node.columns;
+      if (node.width !== undefined) props.width = node.width;
+      if (node.height !== undefined) props.height = node.height;
+      if (node.anchorX !== 0.5) props.anchorX = node.anchorX;
+      if (node.anchorY !== 0.5) props.anchorY = node.anchorY;
+      if (node.alpha !== 1) props.alpha = node.alpha;
+      if (node.flipX) props.flipX = true;
+      if (node.flipY) props.flipY = true;
+      if (Object.keys(node.animations).length > 0) {
+        props.animations = structuredClone(node.animations);
+      }
+      if (node.currentAnimation) {
+        props.initialAnimation = node.currentAnimation;
+      }
+      return props;
+    },
+    deserialize: (props) => {
+      const sprite = new AnimatedSprite(typeof props.source === "string" ? props.source : "", {
+        frameWidth: typeof props.frameWidth === "number" ? props.frameWidth : 32,
+        frameHeight: typeof props.frameHeight === "number" ? props.frameHeight : 32,
+        columns: typeof props.columns === "number" ? props.columns : undefined,
+        width: typeof props.width === "number" ? props.width : undefined,
+        height: typeof props.height === "number" ? props.height : undefined,
+        anchorX: typeof props.anchorX === "number" ? props.anchorX : undefined,
+        anchorY: typeof props.anchorY === "number" ? props.anchorY : undefined,
+        alpha: typeof props.alpha === "number" ? props.alpha : undefined,
+        flipX: typeof props.flipX === "boolean" ? props.flipX : undefined,
+        flipY: typeof props.flipY === "boolean" ? props.flipY : undefined,
+        animations:
+          props.animations && typeof props.animations === "object"
+            ? (props.animations as Record<string, SpriteAnimation>)
+            : undefined,
+        initialAnimation:
+          typeof props.initialAnimation === "string" ? props.initialAnimation : undefined,
       });
       return applyNode2DProps(sprite, props);
     },

@@ -259,6 +259,7 @@ export class HeadlessInput implements InputBackend {
 export class HeadlessAudio implements AudioBackend {
   readonly playedSounds: Array<{ key: string; options?: AudioPlayOptions }> = [];
   currentBgm: string | null = null;
+  bgmPaused = false;
   masterVolume = 1;
 
   play(key: string, options?: AudioPlayOptions): void {
@@ -267,10 +268,24 @@ export class HeadlessAudio implements AudioBackend {
 
   playBgm(key: string, _options?: AudioPlayOptions): void {
     this.currentBgm = key;
+    this.bgmPaused = false;
+  }
+
+  pauseBgm(): void {
+    if (this.currentBgm) {
+      this.bgmPaused = true;
+    }
+  }
+
+  resumeBgm(): void {
+    if (this.currentBgm) {
+      this.bgmPaused = false;
+    }
   }
 
   stopBgm(): void {
     this.currentBgm = null;
+    this.bgmPaused = false;
   }
 
   setMasterVolume(volume: number): void {
@@ -280,6 +295,7 @@ export class HeadlessAudio implements AudioBackend {
   dispose(): void {
     this.playedSounds.length = 0;
     this.currentBgm = null;
+    this.bgmPaused = false;
   }
 }
 
