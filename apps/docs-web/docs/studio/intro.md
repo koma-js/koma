@@ -7,7 +7,7 @@ sidebar_position: 1
 `koma Studio` は、`koma.js` 向けに作られた **Electron ベースの 2D ゲーム制作統合開発環境（GUI エディタ）** です。
 シーンの視覚的なレイアウト、内蔵 TypeScript エディタでのスクリプト記述、ワンクリックのプレビュー再生、Web（HTML5）／デスクトップアプリ書き出しまでを 1 つの画面で行えます。
 
-> 対応バージョン：`koma Studio v0.4.3`（同梱ランタイム：`koma v0.4.1`）
+> 対応バージョン：`koma Studio v0.4.3`（同梱ランタイム：`koma-js v0.5.0`）
 
 ---
 

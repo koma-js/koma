@@ -4,6 +4,7 @@ import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma-js";
 export const CREATABLE_NODE_TYPES = [
   "Node2D",
   "Sprite",
+  "AnimatedSprite",
   "Shape2D",
   "Text2D",
   "Camera2D",
@@ -11,6 +12,7 @@ export const CREATABLE_NODE_TYPES = [
   "Collider2D",
   "TileMap",
   "ParticleSystem",
+  "Timer",
   "Node",
 ] as const;
 
@@ -99,6 +101,22 @@ export function createDefaultEditorNode(type: CreatableNodeType): EditorNode {
     case "Sprite":
       props = { ...base2DProps, source: "", anchorX: 0.5, anchorY: 0.5, alpha: 1 };
       break;
+    case "AnimatedSprite":
+      props = {
+        ...base2DProps,
+        source: "",
+        frameWidth: 32,
+        frameHeight: 32,
+        columns: 4,
+        anchorX: 0.5,
+        anchorY: 0.5,
+        alpha: 1,
+        animations: {
+          idle: { frames: [0, 1], fps: 6, loop: true },
+        },
+        initialAnimation: "idle",
+      };
+      break;
     case "Shape2D":
       props = {
         ...base2DProps,
@@ -165,6 +183,9 @@ export function createDefaultEditorNode(type: CreatableNodeType): EditorNode {
         shape: "circle",
         space: "world",
       };
+      break;
+    case "Timer":
+      props = { duration: 1, repeat: false, autostart: true };
       break;
     case "Node":
     default:

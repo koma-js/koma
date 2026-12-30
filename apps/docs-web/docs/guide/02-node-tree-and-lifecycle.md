@@ -65,3 +65,25 @@ class Bullet extends Node {
 * **遅延削除**: `update` ループ中に `node.destroy()` を呼んでも配列を即座に破壊せず、**フレーム末尾でまとめてツリーから外して `cleanup()` / `onDestroy` を実行** します。
 * **`dt` の上限ガード**: ブラウザのタブ切り替え復帰などで極端に大きな経過時間が発生しても壁をすり抜けないよう、`Game` は既定で `dt` を最大 `0.1` 秒（`maxDeltaTime`）にクランプします。
 
+---
+
+## 4. ノード検索とタイマー
+
+* **型・タグによる検索**:
+  * `getChild(ctor)` / `getChildren(ctor?)`: 直接の子ノードから 1 件または全件を取得します。
+  * `getNode(name, ctor?)`: 子孫から名前で 1 件検索します。
+  * `getNodeByTag(tag, ctor?)` / `getNodesByTag(tag, ctor?)`: `"coin"` や `"enemy"` などのタグで 1 件または全件を再帰検索します。
+* **タイマー（`Timer` / `after` / `every`）**:
+
+```ts
+import { Timer } from "koma-js";
+
+// 関数フック形式：ノードが destroy() されると自動で停止
+player.after(2.0, () => console.log("2秒後に1回だけ実行"));
+player.every(1.5, () => spawnEnemy());
+
+// ノード形式：pause() / resume() / timeLeft を使いたい場合
+const timer = scene.add(new Timer({ duration: 1.0, repeat: true }));
+timer.onTimeout.connect(() => console.log("1秒経過"));
+```
+

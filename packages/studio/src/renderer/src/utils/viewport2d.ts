@@ -98,6 +98,16 @@ function getNodeBoxSize(
     return { width: w, height: h, anchorX: ax, anchorY: ay };
   }
 
+  if (node.type === "AnimatedSprite") {
+    const fw = Math.max(1, num(node.props, "frameWidth", 32));
+    const fh = Math.max(1, num(node.props, "frameHeight", 32));
+    const w = num(node.props, "width", fw);
+    const h = num(node.props, "height", fh);
+    const ax = num(node.props, "anchorX", 0.5);
+    const ay = num(node.props, "anchorY", 0.5);
+    return { width: w, height: h, anchorX: ax, anchorY: ay };
+  }
+
   if (node.type === "Text2D") {
     const text = typeof node.props["text"] === "string" ? node.props["text"] : "Text";
     return {
@@ -147,7 +157,11 @@ export function collectViewportNodes(
     pScaleX: number,
     pScaleY: number,
   ): void => {
-    const is2D = node.type !== "Node" && node.type !== "Scene" && node.type !== "UILayer";
+    const is2D =
+      node.type !== "Node" &&
+      node.type !== "Scene" &&
+      node.type !== "UILayer" &&
+      node.type !== "Timer";
     if (is2D && !bool(node.props, "visible", true)) return;
     if (node.type === "UILayer" && !bool(node.props, "visible", true)) return;
 
