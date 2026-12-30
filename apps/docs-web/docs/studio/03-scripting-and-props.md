@@ -25,7 +25,7 @@ sidebar_position: 3
 中央ペイン上部のタブから **「ビューポート」** と各スクリプトタブを切り替えられます。
 
 - **オフライン型補完**: `koma` および `koma/tween` / `koma/particles` / `koma/tilemap` の `.d.ts` 型定義が自動登録されており、完全オフラインで入力補完と型チェックが効きます。
-- **自動インポート補完**: 未インポートのシンボル（例：`Camera2D`、`Vec2`、`Easing` など）を入力して補完候補を選ぶと、ファイル先頭に `import { ... } from "koma";` が自動で挿入されます。
+- **自動インポート補完**: 未インポートのシンボル（例：`Camera2D`、`Vec2`、`Easing` など）を入力して補完候補を選ぶと、ファイル先頭に `import { ... } from "koma-js";` が自動で挿入されます。
 - **保存**: `Ctrl+S`（またはタブバーの保存操作）でファイルへ保存します。
 
 ---
@@ -44,7 +44,7 @@ sidebar_position: 3
 スクリプトのデフォルトエクスポートクラス直下に **プリミティブ型（`number` / `string` / `boolean`）の公開フィールド** を定義すると、右ペインのインスペクタに **「スクリプトプロパティ」** セクションとして自動表示されます。
 
 ```ts
-import { Node2D, input } from "koma";
+import { Node2D, input } from "koma-js";
 
 export default class Player extends Node2D {
   speed = 200;

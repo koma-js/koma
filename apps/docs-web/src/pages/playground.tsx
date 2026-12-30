@@ -10,10 +10,10 @@ import {
   Shape2D,
   Text2D,
   UILayer,
-} from "koma";
-import { ParticleSystem } from "koma/particles";
-import { TileMap } from "koma/tilemap";
-import { Easing, Tween } from "koma/tween";
+} from "koma-js";
+import { ParticleSystem } from "koma-js/particles";
+import { TileMap } from "koma-js/tilemap";
+import { Easing, Tween } from "koma-js/tween";
 import { type ReactNode, useCallback, useState } from "react";
 import { KomaCanvasDemo } from "../components/KomaCanvasDemo";
 

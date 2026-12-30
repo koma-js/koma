@@ -5,10 +5,10 @@ import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 // Electron（Main / Preload / Renderer）のビルド設定
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin({ exclude: ["koma"] })],
+    plugins: [externalizeDepsPlugin({ exclude: ["koma-js"] })],
   },
   preload: {
-    plugins: [externalizeDepsPlugin({ exclude: ["koma"] })],
+    plugins: [externalizeDepsPlugin({ exclude: ["koma-js"] })],
   },
   renderer: {
     resolve: {

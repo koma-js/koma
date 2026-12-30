@@ -1,4 +1,4 @@
-import { SCENE_FORMAT_VERSION } from "koma";
+import { SCENE_FORMAT_VERSION } from "koma-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useStudioStore } from "../src/renderer/src/stores/useStudioStore.js";
 import { toSceneData } from "../src/renderer/src/types/editor.js";

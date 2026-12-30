@@ -1,4 +1,4 @@
-import { clamp, degToRad, radToDeg } from "koma";
+import { clamp, degToRad, radToDeg } from "koma-js";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import {

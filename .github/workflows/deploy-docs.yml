@@ -40,7 +40,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build koma
-        run: pnpm --filter koma build
+        run: pnpm --filter koma-js build
 
       - name: Build docs-web
         run: pnpm --filter @koma/docs-web build

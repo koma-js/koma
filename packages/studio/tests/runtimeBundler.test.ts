@@ -104,8 +104,8 @@ describe("studio/runtimeBundler", () => {
   it("collectKomaTypeDefinitions で Monaco 補完用の koma 型定義一式を収集できる", async () => {
     const libs = await collectKomaTypeDefinitions();
     const paths = libs.map((l) => l.filePath);
-    expect(paths).toContain("file:///node_modules/koma/package.json");
-    expect(paths).toContain("file:///node_modules/koma/dist/index.d.ts");
+    expect(paths).toContain("file:///node_modules/koma-js/package.json");
+    expect(paths).toContain("file:///node_modules/koma-js/dist/index.d.ts");
     expect(paths).toContain("file:///node_modules/@koma/studio-runtime.d.ts");
   });
 

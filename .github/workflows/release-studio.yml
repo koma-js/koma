@@ -35,7 +35,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build koma core
-        run: pnpm --filter koma build
+        run: pnpm --filter koma-js build
 
       - name: Typecheck & Test Studio
         run: |

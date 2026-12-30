@@ -37,7 +37,7 @@ player.onUpdate((dt) => {
 ゲーム開始前に `await assets.load(...)` で画像や音声をまとめて読み込んでおくと、プレイ中の読み込み待ちを防げます。
 
 ```ts
-import { Game, Scene, Sprite, assets } from "koma";
+import { Game, Scene, Sprite, assets } from "koma-js";
 
 await assets.load({
   player: "assets/player.png",
@@ -58,7 +58,7 @@ const sprite = scene.add(new Sprite("player"));
 効果音（SE）と BGM を分けて管理します。ブラウザの自動再生制限（Autoplay Policy）に対しては、最初のユーザー操作を検知して自動で `AudioContext` をアンロックします。
 
 ```ts
-import { audio } from "koma";
+import { audio } from "koma-js";
 
 // 効果音（重ね再生が可能）
 audio.play("jumpSe", { volume: 0.8 });

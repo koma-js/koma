@@ -1,4 +1,4 @@
-import { degToRad } from "koma";
+import { degToRad } from "koma-js";
 import type { EditorNode } from "../types/editor.js";
 
 /** ビューポートのカメラ（パン・ズーム）状態 */

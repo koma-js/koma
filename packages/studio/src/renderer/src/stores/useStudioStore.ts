@@ -1,4 +1,4 @@
-import type { NodeData, SceneData } from "koma";
+import type { NodeData, SceneData } from "koma-js";
 import { create } from "zustand";
 import type { LoadedProject, ProjectConfig, ProjectFilesSnapshot } from "../../../shared/ipc.js";
 import {

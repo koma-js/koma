@@ -180,7 +180,7 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      koma:
+      koma-js:
         specifier: workspace:*
         version: link:../../packages/koma
       react:
@@ -235,7 +235,7 @@ importers:
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
-      koma:
+      koma-js:
         specifier: workspace:*
         version: link:../koma
       monaco-editor:

@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, ipcMain } from "electron";
-import type { NodeData, SceneData } from "koma";
+import type { NodeData, SceneData } from "koma-js";
 import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
 import { exportDesktopBuild } from "./desktopExporter.js";
 import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";

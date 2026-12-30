@@ -13,7 +13,7 @@ sidebar_position: 5
 文字列ベースのイベント名ではなく、型安全な `Signal` を使ってイベントを定義・購読します。
 
 ```ts
-import { Node2D, Signal } from "koma";
+import { Node2D, Signal } from "koma-js";
 
 class Player extends Node2D {
   readonly onDamaged = new Signal<(amount: number) => void>();
@@ -40,7 +40,7 @@ player.onDamaged.connect((amount) => {
 `Collider2D` は **矩形（AABB）** と **円（Circle）** をサポートする軽量な Trigger 判定ノードです。固定ステップ更新ごとに判定され、`onEnter` / `onStay` / `onExit` の各 `Signal` が発火します。
 
 ```ts
-import { Collider2D, Shape2D } from "koma";
+import { Collider2D, Shape2D } from "koma-js";
 
 const player = scene.add(Shape2D.rect(32, 32)).pos(100, 300);
 const hitbox = player.add(Collider2D.rect(32, 32));

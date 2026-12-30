@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import type { NodeData, SceneData } from "koma";
+import type { NodeData, SceneData } from "koma-js";
 import type { KomaTypeLib, ProjectConfig, WebExportResult } from "../shared/ipc.js";
 import { listProjectFiles, loadScene, openProject, resolveAssetDataUrl, resolveSafeProjectPath } from "./projectService.js";
 
@@ -69,7 +69,7 @@ export function resolveKomaRoot(): string {
 
   let curr = import.meta.dirname;
   for (let i = 0; i < 8; i++) {
-    const nmCandidate = join(curr, "node_modules/koma");
+    const nmCandidate = join(curr, "node_modules/koma-js");
     if (existsSync(join(nmCandidate, "dist/index.js"))) {
       return nmCandidate;
     }
@@ -88,6 +88,10 @@ export function resolveKomaRoot(): string {
 function resolveKomaAliases(): Record<string, string> {
   const komaRoot = resolveKomaRoot();
   return {
+    "koma-js": join(komaRoot, "dist/index.js"),
+    "koma-js/tween": join(komaRoot, "dist/tween.js"),
+    "koma-js/particles": join(komaRoot, "dist/particles.js"),
+    "koma-js/tilemap": join(komaRoot, "dist/tilemap.js"),
     koma: join(komaRoot, "dist/index.js"),
     "koma/tween": join(komaRoot, "dist/tween.js"),
     "koma/particles": join(komaRoot, "dist/particles.js"),
@@ -104,7 +108,7 @@ export async function collectKomaTypeDefinitions(): Promise<KomaTypeLib[]> {
   if (existsSync(pkgPath)) {
     const pkgContent = await readFile(pkgPath, "utf-8");
     libs.push({
-      filePath: "file:///node_modules/koma/package.json",
+      filePath: "file:///node_modules/koma-js/package.json",
       content: pkgContent,
     });
   }
@@ -121,7 +125,7 @@ export async function collectKomaTypeDefinitions(): Promise<KomaTypeLib[]> {
         } else if (entry.name.endsWith(".d.ts")) {
           const content = await readFile(full, "utf-8");
           libs.push({
-            filePath: `file:///node_modules/koma/dist/${rel}`,
+            filePath: `file:///node_modules/koma-js/dist/${rel}`,
             content,
           });
         }
@@ -226,9 +230,9 @@ import {
   assets,
   createDefaultNodeRegistry,
   deserializeScene,
-} from "koma";
-import { ParticleSystem } from "koma/particles";
-import { TileMap } from "koma/tilemap";
+} from "koma-js";
+import { ParticleSystem } from "koma-js/particles";
+import { TileMap } from "koma-js/tilemap";
 ${importsCode}
 
 const SCRIPT_MAP = {

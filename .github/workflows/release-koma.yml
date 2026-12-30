@@ -1,0 +1,47 @@
+name: Publish koma-js to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Test, Build & Publish koma-js
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck & Test koma-js
+        run: |
+          pnpm --filter koma-js typecheck
+          pnpm --filter koma-js test
+
+      - name: Build koma-js
+        run: pnpm --filter koma-js build
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: pnpm --filter koma-js publish --no-git-checks --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

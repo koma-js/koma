@@ -1,4 +1,4 @@
-import type { Game } from "koma";
+import type { Game } from "koma-js";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export interface KomaCanvasDemoProps {

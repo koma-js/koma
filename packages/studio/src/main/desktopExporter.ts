@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import type { SceneData } from "koma";
+import type { SceneData } from "koma-js";
 import type { DesktopExportResult } from "../shared/ipc.js";
 import { openProject, resolveSafeProjectPath } from "./projectService.js";
 import { exportWebBuild, resolveUnpackedPath } from "./runtimeBundler.js";

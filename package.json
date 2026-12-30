@@ -7,7 +7,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm --filter koma build && pnpm -r typecheck",
-    "examples": "pnpm --filter koma examples"
+    "typecheck": "pnpm --filter koma-js build && pnpm -r typecheck",
+    "examples": "pnpm --filter koma-js examples"
   }
 }

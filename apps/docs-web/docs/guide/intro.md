@@ -13,8 +13,8 @@ sidebar_position: 1
 ## インストール
 
 ```bash
-pnpm add koma
-# または npm install koma
+pnpm add koma-js
+# または npm install koma-js
 ```
 
 ---
@@ -30,7 +30,7 @@ import TabItem from "@theme/TabItem";
 <TabItem value="hooks" label="関数フック形式（おすすめ）" default>
 
 ```ts
-import { Game, Scene, Shape2D, input } from "koma";
+import { Game, Scene, Shape2D, input } from "koma-js";
 
 const game = new Game({ width: 800, height: 600, debug: true });
 const scene = new Scene("Main");
@@ -51,7 +51,7 @@ game.start(scene);
 <TabItem value="class" label="クラス継承形式">
 
 ```ts
-import { Game, Node2D, Scene, Shape2D, input } from "koma";
+import { Game, Node2D, Scene, Shape2D, input } from "koma-js";
 
 class Player extends Node2D {
   protected override ready() {
