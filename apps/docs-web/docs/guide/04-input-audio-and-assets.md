@@ -60,14 +60,16 @@ const sprite = scene.add(new Sprite("player"));
 ```ts
 import { audio } from "koma-js";
 
-// 効果音（重ね再生が可能）
-audio.play("jumpSe", { volume: 0.8 });
+// 効果音（重ね再生・playbackRate で音程/速度変更が可能）
+audio.play("jumpSe", { volume: 0.8, playbackRate: 1.15 });
 
 // BGM（既定でループ再生、別の BGM を呼ぶと自動で切り替わる）
 audio.playBgm("bgm", { volume: 0.5 });
 
-// マスター音量変更・BGM 停止
+// マスター音量変更・BGM 一時停止/再開/停止
 audio.setMasterVolume(0.7);
+audio.pauseBgm();
+audio.resumeBgm();
 audio.stopBgm();
 ```
 

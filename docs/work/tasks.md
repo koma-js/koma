@@ -169,5 +169,6 @@
 ---
 
 ## 今後のフェーズ
-- [ ] `koma-js` `v1.0.0` 正式リリースに向けた API 安定化・Studio / docs-web の `v0.5.0` 対応
+- [x] Studio / `docs-web` の `v0.5.0` 対応（`AnimatedSprite` / `Timer` の Studio 対応、ガイド追記）
+- [ ] `koma-js` `v1.0.0` 正式リリースに向けた API 安定化
 
