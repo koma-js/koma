@@ -91,12 +91,16 @@ export interface InputBackend {
 export interface AudioPlayOptions {
   volume?: number;
   loop?: boolean;
+  /** 再生速度・音程倍率（1 が等速、0 より大きい値） */
+  playbackRate?: number;
 }
 
 /** 音声バックエンドの抽象インターフェース */
 export interface AudioBackend {
   play(key: string, options?: AudioPlayOptions): void;
   playBgm(key: string, options?: AudioPlayOptions): void;
+  pauseBgm(): void;
+  resumeBgm(): void;
   stopBgm(): void;
   setMasterVolume(volume: number): void;
   dispose(): void;

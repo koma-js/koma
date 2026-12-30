@@ -75,6 +75,8 @@ function createNoopPlatform(width: number, height: number): Platform {
   const audio: AudioBackend = {
     play() {},
     playBgm() {},
+    pauseBgm() {},
+    resumeBgm() {},
     stopBgm() {},
     setMasterVolume() {},
     dispose() {},
