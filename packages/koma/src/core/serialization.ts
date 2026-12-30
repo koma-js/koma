@@ -1,6 +1,7 @@
 import { KomaError } from "./errors.js";
 import { Node } from "./Node.js";
 import { Scene } from "./Scene.js";
+import { Timer } from "./Timer.js";
 
 /** シーンデータ形式の現行バージョン */
 export const SCENE_FORMAT_VERSION = 1 as const;
@@ -90,6 +91,24 @@ export function registerCoreCodecs(registry: NodeRegistry): NodeRegistry {
     type: "Scene",
     serialize: () => undefined,
     deserialize: (_props, data) => new Scene(data.name ?? "Scene"),
+  });
+
+  registry.register<Timer>({
+    type: "Timer",
+    serialize: (node) => ({
+      duration: node.duration,
+      repeat: node.repeat,
+      autostart: node.autostart,
+    }),
+    deserialize: (props, data) => {
+      const timer = new Timer({
+        duration: typeof props["duration"] === "number" ? props["duration"] : 1,
+        repeat: typeof props["repeat"] === "boolean" ? props["repeat"] : false,
+        autostart: typeof props["autostart"] === "boolean" ? props["autostart"] : true,
+      });
+      if (data.name) timer.name = data.name;
+      return timer;
+    },
   });
 
   return registry;
