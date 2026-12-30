@@ -57,3 +57,32 @@ const ui = scene.add(new UILayer());
 const scoreText = ui.add(new Text2D("SCORE: 0")).pos(20, 20);
 ```
 
+---
+
+## 4. スプライトシートアニメーションとカメラ座標変換
+
+```ts
+import { AnimatedSprite, Camera2D, input } from "koma-js";
+
+// スプライトシートからコマ送りアニメーションを再生
+const hero = scene.add(
+  new AnimatedSprite("assets/hero_sheet.png", {
+    frameWidth: 32,
+    frameHeight: 32,
+    animations: {
+      idle: { frames: [0, 1], fps: 6, loop: true },
+      attack: { frames: [2, 3, 4], fps: 12, loop: false },
+    },
+    initialAnimation: "idle",
+  }),
+);
+hero.onFinished.connect((name) => {
+  if (name === "attack") hero.play("idle");
+});
+
+// カメラ座標変換 & シェイク演出
+const cam = hero.add(new Camera2D(1.5));
+const worldPos = cam.screenToWorld(input.mouseX, input.mouseY, 800, 600);
+cam.shake(8, 0.25); // 強度 8px で 0.25 秒揺らす
+```
+

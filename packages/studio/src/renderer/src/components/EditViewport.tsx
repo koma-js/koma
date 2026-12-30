@@ -101,7 +101,7 @@ export function EditViewport(): ReactNode {
     if (!projectDir || !rootNode || !window.studioApi) return;
     const nodes = collectViewportNodes(rootNode);
     for (const item of nodes) {
-      if (item.node.type !== "Sprite") continue;
+      if (item.node.type !== "Sprite" && item.node.type !== "AnimatedSprite") continue;
       const source = item.node.props["source"];
       if (typeof source !== "string" || !source) continue;
       if (imageCacheRef.current.has(source) || loadingPathsRef.current.has(source)) continue;
@@ -556,6 +556,23 @@ function drawEditorNode(
       ctx.drawImage(img, dx, dy, item.width, item.height);
     } else {
       ctx.strokeStyle = "#f9e2af";
+      ctx.setLineDash([4 / zoom, 4 / zoom]);
+      ctx.strokeRect(dx, dy, item.width, item.height);
+    }
+  } else if (node.type === "AnimatedSprite") {
+    const source = typeof node.props["source"] === "string" ? node.props["source"] : "";
+    const img = source ? images.get(source) : undefined;
+    const alpha = typeof node.props["alpha"] === "number" ? node.props["alpha"] : 1;
+    const fw = typeof node.props["frameWidth"] === "number" ? Math.max(1, node.props["frameWidth"]) : 32;
+    const fh = typeof node.props["frameHeight"] === "number" ? Math.max(1, node.props["frameHeight"]) : 32;
+    ctx.globalAlpha *= alpha;
+
+    const dx = -item.width * item.anchorX;
+    const dy = -item.height * item.anchorY;
+    if (img) {
+      ctx.drawImage(img, 0, 0, fw, fh, dx, dy, item.width, item.height);
+    } else {
+      ctx.strokeStyle = "#a6e3a1";
       ctx.setLineDash([4 / zoom, 4 / zoom]);
       ctx.strokeRect(dx, dy, item.width, item.height);
     }

@@ -93,7 +93,11 @@ export function InspectorPanel(): ReactNode {
     );
   }
 
-  const is2D = node.type !== "Node" && node.type !== "Scene" && node.type !== "UILayer";
+  const is2D =
+    node.type !== "Node" &&
+    node.type !== "Scene" &&
+    node.type !== "UILayer" &&
+    node.type !== "Timer";
   const shapeObj = (node.props["shape"] ?? {}) as Record<string, unknown>;
 
   const renderNumberRow = (label: string, key: string, fallback: number = 0, step: number = 1) => (
@@ -547,6 +551,84 @@ export function InspectorPanel(): ReactNode {
                 <option value="world">ワールド (world)</option>
                 <option value="local">ローカル (local)</option>
               </select>
+            </div>
+          </div>
+        )}
+
+        {node.type === "AnimatedSprite" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">AnimatedSprite</div>
+            <div className="inspector-row">
+              <span className="inspector-label">画像ソース</span>
+              <select
+                className="select"
+                value={strProp(node.props, "source")}
+                onChange={(e) => updateNodeProps(node.editorId, { source: e.target.value })}
+              >
+                <option value="">（未設定）</option>
+                {files.assets.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {renderNumberRow("コマ幅 (px)", "frameWidth", 32, 1)}
+            {renderNumberRow("コマ高 (px)", "frameHeight", 32, 1)}
+            {renderNumberRow("列数 (columns)", "columns", 4, 1)}
+            {renderNumberRow("不透明度", "alpha", 1, 0.1)}
+            <div className="inspector-row">
+              <span className="inspector-label">初期アニメ</span>
+              <input
+                className="input"
+                value={strProp(node.props, "initialAnimation", "idle")}
+                onChange={(e) =>
+                  updateNodeProps(node.editorId, { initialAnimation: e.target.value })
+                }
+              />
+            </div>
+            <div className="inspector-row" style={{ alignItems: "start" }}>
+              <span className="inspector-label">アニメ定義</span>
+              <textarea
+                className="input"
+                rows={4}
+                style={{ fontFamily: "monospace", fontSize: "12px", resize: "vertical" }}
+                defaultValue={JSON.stringify(node.props["animations"] ?? {}, null, 2)}
+                key={`${node.editorId}-animations`}
+                onBlur={(e) => {
+                  try {
+                    const parsed = JSON.parse(e.target.value);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                      updateNodeProps(node.editorId, { animations: parsed });
+                    }
+                  } catch {
+                    // 不正 JSON の場合は更新しない
+                  }
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {node.type === "Timer" && (
+          <div className="inspector-section">
+            <div className="inspector-section-title">Timer</div>
+            {renderNumberRow("待機時間 (秒)", "duration", 1, 0.1)}
+            <div className="inspector-row">
+              <span className="inspector-label">繰り返し</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "repeat", false)}
+                onChange={(e) => updateNodeProps(node.editorId, { repeat: e.target.checked })}
+              />
+            </div>
+            <div className="inspector-row">
+              <span className="inspector-label">自動開始</span>
+              <input
+                type="checkbox"
+                checked={boolProp(node.props, "autostart", true)}
+                onChange={(e) => updateNodeProps(node.editorId, { autostart: e.target.checked })}
+              />
             </div>
           </div>
         )}

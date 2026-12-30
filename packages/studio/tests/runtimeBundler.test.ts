@@ -165,6 +165,34 @@ describe("studio/runtimeBundler", () => {
     expect(html).toContain("ParticleSystem");
   });
 
+  it("AnimatedSprite と Timer を含むシーンをエラーなくバンドルできる", async () => {
+    const project = await createProject(workDir, "v050-nodes");
+    project.sceneData.root.children = [
+      {
+        type: "AnimatedSprite",
+        name: "Hero",
+        props: {
+          x: 100,
+          y: 100,
+          source: "",
+          frameWidth: 32,
+          frameHeight: 32,
+          animations: { idle: { frames: [0, 1], fps: 6, loop: true } },
+          initialAnimation: "idle",
+        },
+      },
+      {
+        type: "Timer",
+        name: "SpawnTimer",
+        props: { duration: 1.5, repeat: true, autostart: true },
+      },
+    ];
+
+    const html = await buildPreviewHtml(project.projectDir, project.sceneData, false);
+    expect(html).toContain("AnimatedSprite");
+    expect(html).toContain("Timer");
+  });
+
   it("resolveUnpackedPath は app.asar.unpacked が存在する場合に変換する", async () => {
     const asarDir = join(workDir, "resources", "app.asar", "bin");
     const unpackedDir = join(workDir, "resources", "app.asar.unpacked", "bin");
