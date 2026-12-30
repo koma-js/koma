@@ -161,7 +161,7 @@
 
 ## 現在のフェーズ：`koma-js`（`packages/koma`）`v0.5.0` 機能拡充＆npm テスト公開準備
 - [x] コア機能拡充（`Node.getChildren` / `getNodesByTag` / `getNodeByTag`、`Timer` ノード＆ `after` / `every` ヘルパー）
-- [ ] 2D 機能拡充（`AnimatedSprite` スプライトシート再生・`NodeCodec` 対応、`Camera2D` の `screenToWorld` / `worldToScreen` / `shake`）
+- [x] 2D 機能拡充（`AnimatedSprite` スプライトシート再生・`NodeCodec` 対応、`Camera2D` の `screenToWorld` / `worldToScreen` / `shake`）
 - [ ] オーディオ補強（`AudioPlayOptions.playbackRate`、`WebAudio.pauseBgm` / `resumeBgm`）
 - [ ] npm 公開準備（パッケージ名を `koma-js` へ統一、`packages/koma/README.md`・`package.json` メタデータ整備、`pnpm pack` 検証）
 - [ ] `v0.5.0` ユニットテスト追加および全ワークスペース `typecheck` / `test` / `build` 通過確認

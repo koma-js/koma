@@ -1,3 +1,8 @@
+export {
+  AnimatedSprite,
+  type AnimatedSpriteOptions,
+  type SpriteAnimation,
+} from "./AnimatedSprite.js";
 export { Camera2D } from "./Camera2D.js";
 export { Collider2D, type Collider2DOptions, type ColliderShape } from "./Collider2D.js";
 export { Node2D } from "./Node2D.js";
