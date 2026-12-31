@@ -173,7 +173,7 @@
 - [x] Studio Phase 5：TileMap ビジュアルペイント編集（2D ビューポートでのパレット選択・クリック＆ドラッグ配置・右クリック消去・Undo/Redo）
 - [x] Studio Phase 5：ウェルカム画面強化（最近開いたプロジェクト履歴の永続化＆一覧表示、新規作成テンプレート選択）
 - [x] Studio Phase 5：アセット管理・プレビュー強化（OS からの D&D 取り込み、画像サムネイル表示、音声試聴再生）
-- [ ] Studio Phase 5：`AnimatedSprite` の編集ビューポート／インスペクタ上でのアニメ再生プレビュー
+- [x] Studio Phase 5：`AnimatedSprite` の編集ビューポート／インスペクタ上でのアニメ再生プレビュー
 - [ ] Studio Phase 5：プレビュー 1 フレーム送り（Step）＆コンソールログのレベル別フィルタ
 - [ ] Studio Phase 5：ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 

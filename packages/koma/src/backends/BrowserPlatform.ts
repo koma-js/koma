@@ -7,7 +7,9 @@ import { WebAudio } from "./WebAudio.js";
 const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".webm"]);
 
 function isAudioPath(path: string): boolean {
-  const cleanPath = path.split("?")[0]?.toLowerCase() ?? "";
+  const lower = path.toLowerCase();
+  if (lower.startsWith("data:audio/")) return true;
+  const cleanPath = lower.split("?")[0] ?? "";
   for (const ext of AUDIO_EXTENSIONS) {
     if (cleanPath.endsWith(ext)) return true;
   }
@@ -28,9 +30,10 @@ export class BrowserAssets implements AssetBackend {
     const entries = Object.entries(manifest);
     await Promise.all(
       entries.map(async ([key, path]) => {
-        const asset = isAudioPath(path)
-          ? await this.loadAudio(path)
-          : await this.loadImage(path);
+        const asset =
+          isAudioPath(path) || isAudioPath(key)
+            ? await this.loadAudio(path)
+            : await this.loadImage(path);
         this.store.set(key, asset);
       }),
     );

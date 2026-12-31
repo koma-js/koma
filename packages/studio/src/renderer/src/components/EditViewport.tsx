@@ -2,6 +2,11 @@ import { clamp, degToRad, radToDeg } from "koma-js";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import {
+  computeFrameSourceRect,
+  computePreviewFrame,
+  resolveAnimationClip,
+} from "../utils/animatedSpritePreview.js";
+import {
   collectTilePaletteIds,
   paintTileCell,
   type TileCell,
@@ -51,12 +56,41 @@ export function EditViewport(): ReactNode {
   const [paintTileId, setPaintTileId] = useState(1);
   const [hoverTileCell, setHoverTileCell] = useState<TileCell | null>(null);
   const paintGridRef = useRef<number[][] | null>(null);
+  const [animPreviewPlaying, setAnimPreviewPlaying] = useState(false);
+  const [animPreviewFrame, setAnimPreviewFrame] = useState(0);
 
   const selectedEditorNode = rootNode
     ? collectViewportNodes(rootNode).find((it) => it.node.editorId === selectedNodeId)?.node ?? null
     : null;
   const isTileMapSelected = selectedEditorNode?.type === "TileMap";
   const isTilePaintActive = tilePaintMode && isTileMapSelected;
+  const isAnimatedSpriteSelected = selectedEditorNode?.type === "AnimatedSprite";
+  const activeAnimClip =
+    isAnimatedSpriteSelected && selectedEditorNode
+      ? resolveAnimationClip(selectedEditorNode.props)
+      : null;
+
+  useEffect(() => {
+    if (!animPreviewPlaying || !isAnimatedSpriteSelected || !activeAnimClip) {
+      return;
+    }
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number): void => {
+      const elapsed = (now - startTime) / 1000;
+      const { frameIndex, finished } = computePreviewFrame(activeAnimClip, elapsed);
+      setAnimPreviewFrame(frameIndex);
+      if (finished) {
+        setAnimPreviewPlaying(false);
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [animPreviewPlaying, isAnimatedSpriteSelected, activeAnimClip]);
 
   // スプライト画像の Data URL キャッシュ
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -209,8 +243,13 @@ export function EditViewport(): ReactNode {
     }
     const items = collectViewportNodes(rootNode, imageSizes);
 
+    const animPreview =
+      animPreviewPlaying && selectedEditorNode?.type === "AnimatedSprite"
+        ? { nodeId: selectedEditorNode.editorId, frameIndex: animPreviewFrame }
+        : null;
+
     for (const item of items) {
-      drawEditorNode(ctx, item, imageCacheRef.current, showDebug, camera.zoom);
+      drawEditorNode(ctx, item, imageCacheRef.current, showDebug, camera.zoom, animPreview);
     }
 
     // 選択中ノードの選択枠と拡大・回転ギズモ
@@ -290,6 +329,8 @@ export function EditViewport(): ReactNode {
     assetVersion,
     isTilePaintActive,
     hoverTileCell,
+    animPreviewPlaying,
+    animPreviewFrame,
   ]);
 
   useEffect(() => {
@@ -608,6 +649,24 @@ export function EditViewport(): ReactNode {
           ビューポート ({gameWidth}x{gameHeight}) — 編集モード
         </span>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          {isAnimatedSpriteSelected && (
+            <button
+              type="button"
+              className={`btn ${animPreviewPlaying ? "btn-primary" : ""}`}
+              onClick={() => {
+                if (!animPreviewPlaying && activeAnimClip) {
+                  setAnimPreviewFrame(activeAnimClip.frames[0] ?? 0);
+                }
+                setAnimPreviewPlaying((v) => !v);
+              }}
+              disabled={!activeAnimClip}
+              title={activeAnimClip ? `アニメーション "${activeAnimClip.name}" を再生確認` : "有効なアニメーション定義がありません"}
+            >
+              {animPreviewPlaying
+                ? `■ アニメ停止 (#${animPreviewFrame})`
+                : "▶ アニメ再生"}
+            </button>
+          )}
           {isTileMapSelected && (
             <button
               type="button"
@@ -734,6 +793,7 @@ function drawEditorNode(
   images: ReadonlyMap<string, HTMLImageElement>,
   showDebug: boolean,
   zoom: number,
+  animPreview: { nodeId: string; frameIndex: number } | null,
 ): void {
   const { node } = item;
   ctx.save();
@@ -782,7 +842,15 @@ function drawEditorNode(
     const dx = -item.width * item.anchorX;
     const dy = -item.height * item.anchorY;
     if (img) {
-      ctx.drawImage(img, 0, 0, fw, fh, dx, dy, item.width, item.height);
+      const rawCols = typeof node.props["columns"] === "number" ? node.props["columns"] : 0;
+      const cols = rawCols > 0 ? rawCols : Math.max(1, Math.floor(img.width / fw));
+      const clip = resolveAnimationClip(node.props);
+      const frameIdx =
+        animPreview && animPreview.nodeId === node.editorId
+          ? animPreview.frameIndex
+          : (clip?.frames[0] ?? 0);
+      const { sx, sy, sw, sh } = computeFrameSourceRect(frameIdx, fw, fh, cols);
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, item.width, item.height);
     } else {
       ctx.strokeStyle = "#a6e3a1";
       ctx.setLineDash([4 / zoom, 4 / zoom]);
