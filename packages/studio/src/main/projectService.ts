@@ -65,6 +65,35 @@ async function collectFiles(rootDir: string, subDir: string): Promise<string[]> 
   return result;
 }
 
+const SUPPORTED_ASSET_EXTS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".svg",
+  ".wav",
+  ".mp3",
+  ".ogg",
+  ".ico",
+  ".icns",
+]);
+
+/** 複数の画像・音声ファイルを `assets/` ディレクトリへ一括コピーする */
+export async function importAssetFiles(
+  projectDir: string,
+  sourcePaths: string[],
+): Promise<string[]> {
+  const imported: string[] = [];
+  for (const src of sourcePaths) {
+    if (!src || !existsSync(src)) continue;
+    const ext = extname(src).toLowerCase();
+    if (!SUPPORTED_ASSET_EXTS.has(ext)) continue;
+    imported.push(await importAssetFile(projectDir, src));
+  }
+  return imported;
+}
+
 /** プロジェクト内のシーン・スクリプト・アセット一覧を取得する */
 export async function listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot> {
   const [scenes, scripts, assets, prefabs] = await Promise.all([

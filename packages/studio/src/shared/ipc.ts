@@ -75,6 +75,7 @@ export const IPC_CHANNELS = {
   LOAD_PREFAB: "studio:load-prefab",
   LIST_PROJECT_FILES: "studio:list-project-files",
   IMPORT_ASSET: "studio:import-asset",
+  IMPORT_ASSET_FILES: "studio:import-asset-files",
   CREATE_SCRIPT: "studio:create-script",
   READ_TEXT_FILE: "studio:read-text-file",
   WRITE_TEXT_FILE: "studio:write-text-file",
@@ -113,6 +114,8 @@ export interface StudioBridgeApi {
   loadPrefab(projectDir: string, relativePath: string): Promise<NodeData>;
   listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;
   importAsset(projectDir: string): Promise<string | null>;
+  importAssetFiles(projectDir: string, sourcePaths: string[]): Promise<string[]>;
+  getPathForFile(file: File): string;
   createScript(projectDir: string, className: string): Promise<string>;
   readTextFile(projectDir: string, relativePath: string): Promise<string>;
   writeTextFile(projectDir: string, relativePath: string, content: string): Promise<void>;

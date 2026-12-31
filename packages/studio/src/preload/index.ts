@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { NodeData, SceneData } from "koma-js";
 import {
   IPC_CHANNELS,
@@ -35,6 +35,9 @@ const studioApi: StudioBridgeApi = {
     ipcRenderer.invoke(IPC_CHANNELS.LIST_PROJECT_FILES, projectDir),
   importAsset: (projectDir: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.IMPORT_ASSET, projectDir),
+  importAssetFiles: (projectDir: string, sourcePaths: string[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.IMPORT_ASSET_FILES, projectDir, sourcePaths),
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
   createScript: (projectDir: string, className: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.CREATE_SCRIPT, projectDir, className),
   readTextFile: (projectDir: string, relativePath: string) =>

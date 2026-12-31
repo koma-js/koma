@@ -7,6 +7,7 @@ import {
   createSceneFile,
   createScriptFile,
   importAssetFile,
+  importAssetFiles,
   listProjectFiles,
   loadPrefabFile,
   loadRecentProjects,
@@ -136,6 +137,22 @@ describe("studio/projectService", () => {
 
     const afterRemove = await removeRecentProject(recentPath, join(workDir, "b"));
     expect(afterRemove.map((i) => i.name)).toEqual(["C"]);
+  });
+
+  it("importAssetFiles で複数アセットを一括取り込みし非対応拡張子を除外する", async () => {
+    const project = await createProject(workDir, "asset-batch");
+    const pngPath = join(workDir, "hero.png");
+    const wavPath = join(workDir, "jump.wav");
+    const txtPath = join(workDir, "notes.txt");
+    await writeFile(pngPath, "png-dummy", "utf8");
+    await writeFile(wavPath, "wav-dummy", "utf8");
+    await writeFile(txtPath, "ignore", "utf8");
+
+    const imported = await importAssetFiles(project.projectDir, [pngPath, wavPath, txtPath]);
+    expect(imported).toEqual(["assets/hero.png", "assets/jump.wav"]);
+
+    const files = await listProjectFiles(project.projectDir);
+    expect(files.assets).toEqual(["assets/hero.png", "assets/jump.wav"]);
   });
 });
 

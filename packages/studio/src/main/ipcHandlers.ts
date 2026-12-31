@@ -9,6 +9,7 @@ import {
   createSceneFile,
   createScriptFile,
   importAssetFile,
+  importAssetFiles,
   listProjectFiles,
   loadPrefabFile,
   loadRecentProjects,
@@ -139,6 +140,12 @@ export function registerIpcHandlers(): void {
     if (result.canceled || !sourcePath) return null;
     return importAssetFile(projectDir, sourcePath);
   });
+
+  ipcMain.handle(
+    IPC_CHANNELS.IMPORT_ASSET_FILES,
+    async (_event, projectDir: string, sourcePaths: string[]) =>
+      importAssetFiles(projectDir, sourcePaths),
+  );
 
   ipcMain.handle(
     IPC_CHANNELS.CREATE_SCRIPT,
