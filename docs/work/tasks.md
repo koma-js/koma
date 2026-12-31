@@ -159,16 +159,26 @@
 
 ---
 
-## 現在のフェーズ：`koma-js`（`packages/koma`）`v0.5.0` 機能拡充＆npm テスト公開準備
+## 完了済みフェーズ：`koma-js`（`packages/koma`）`v0.5.0` 機能拡充＆npm テスト公開準備
 - [x] コア機能拡充（`Node.getChildren` / `getNodesByTag` / `getNodeByTag`、`Timer` ノード＆ `after` / `every` ヘルパー）
 - [x] 2D 機能拡充（`AnimatedSprite` スプライトシート再生・`NodeCodec` 対応、`Camera2D` の `screenToWorld` / `worldToScreen` / `shake`）
 - [x] オーディオ補強（`AudioPlayOptions.playbackRate`、`WebAudio.pauseBgm` / `resumeBgm`）
 - [x] npm 公開準備（パッケージ名を `koma-js` へ統一、`packages/koma/README.md`・`package.json` メタデータ整備、`pnpm pack` 検証）
 - [x] `v0.5.0` ユニットテスト追加および全ワークスペース `typecheck` / `test` / `build` 通過確認
+- [x] Studio / `docs-web` の `v0.5.0` 対応（`AnimatedSprite` / `Timer` の Studio 対応、ガイド追記）
+
+---
+
+## 現在のフェーズ：`packages/studio/`（`koma` Studio）Phase 5 制作体験・ビジュアル編集強化
+- [x] Studio Phase 5：TileMap ビジュアルペイント編集（2D ビューポートでのパレット選択・クリック＆ドラッグ配置・右クリック消去・Undo/Redo）
+- [x] Studio Phase 5：ウェルカム画面強化（最近開いたプロジェクト履歴の永続化＆一覧表示、新規作成テンプレート選択）
+- [x] Studio Phase 5：アセット管理・プレビュー強化（OS からの D&D 取り込み、画像サムネイル表示、音声試聴再生）
+- [x] Studio Phase 5：`AnimatedSprite` の編集ビューポート／インスペクタ上でのアニメ再生プレビュー
+- [x] Studio Phase 5：プレビュー 1 フレーム送り（Step）＆コンソールログのレベル別フィルタ
+- [x] Studio Phase 5：ユニットテスト追加および `typecheck` / `test` / `build` 通過確認
 
 ---
 
 ## 今後のフェーズ
-- [x] Studio / `docs-web` の `v0.5.0` 対応（`AnimatedSprite` / `Timer` の Studio 対応、ガイド追記）
 - [ ] `koma-js` `v1.0.0` 正式リリースに向けた API 安定化
 

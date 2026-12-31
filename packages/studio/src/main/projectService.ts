@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, basename, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { type NodeData, SCENE_FORMAT_VERSION, type SceneData } from "koma-js";
 import {
   type LoadedProject,
   PROJECT_FORMAT_VERSION,
   type ProjectConfig,
   type ProjectFilesSnapshot,
+  type ProjectTemplateId,
+  type RecentProjectEntry,
 } from "../shared/ipc.js";
 
 const PROJECT_FILE_NAME = "koma.project.json";
@@ -63,6 +65,35 @@ async function collectFiles(rootDir: string, subDir: string): Promise<string[]> 
   return result;
 }
 
+const SUPPORTED_ASSET_EXTS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".svg",
+  ".wav",
+  ".mp3",
+  ".ogg",
+  ".ico",
+  ".icns",
+]);
+
+/** 複数の画像・音声ファイルを `assets/` ディレクトリへ一括コピーする */
+export async function importAssetFiles(
+  projectDir: string,
+  sourcePaths: string[],
+): Promise<string[]> {
+  const imported: string[] = [];
+  for (const src of sourcePaths) {
+    if (!src || !existsSync(src)) continue;
+    const ext = extname(src).toLowerCase();
+    if (!SUPPORTED_ASSET_EXTS.has(ext)) continue;
+    imported.push(await importAssetFile(projectDir, src));
+  }
+  return imported;
+}
+
 /** プロジェクト内のシーン・スクリプト・アセット一覧を取得する */
 export async function listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot> {
   const [scenes, scripts, assets, prefabs] = await Promise.all([
@@ -74,10 +105,211 @@ export async function listProjectFiles(projectDir: string): Promise<ProjectFiles
   return { scenes, scripts, assets, prefabs };
 }
 
+function buildTemplateAssets(templateId: ProjectTemplateId): {
+  scene: SceneData;
+  scripts: Record<string, string>;
+} {
+  if (templateId === "coin-game") {
+    return {
+      scene: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: {
+          type: "Scene",
+          name: "MainScene",
+          children: [
+            {
+              type: "Shape2D",
+              name: "Player",
+              script: "scripts/Player.ts",
+              props: {
+                shape: { kind: "rect", width: 40, height: 40, anchorX: 0.5, anchorY: 0.5 },
+                fillColor: "#4cc9f0",
+                x: 400,
+                y: 300,
+                speed: 240,
+              },
+              children: [
+                {
+                  type: "Collider2D",
+                  name: "PlayerCollider",
+                  props: { shape: { kind: "rect", width: 40, height: 40, anchorX: 0.5, anchorY: 0.5 } },
+                },
+              ],
+            },
+            {
+              type: "Shape2D",
+              name: "Coin",
+              tags: ["coin"],
+              script: "scripts/Coin.ts",
+              props: {
+                shape: { kind: "circle", radius: 14 },
+                fillColor: "#f9e2af",
+                x: 200,
+                y: 220,
+              },
+              children: [
+                {
+                  type: "Collider2D",
+                  name: "CoinCollider",
+                  props: { shape: { kind: "circle", radius: 14 } },
+                },
+              ],
+            },
+            {
+              type: "UILayer",
+              name: "HUD",
+              children: [
+                {
+                  type: "Text2D",
+                  name: "ScoreLabel",
+                  props: { text: "SCORE: 0", font: "20px sans-serif", color: "#ffffff", x: 16, y: 16 },
+                },
+              ],
+            },
+          ],
+        },
+      },
+      scripts: {
+        "scripts/Player.ts": `import { Shape2D, input, clamp } from "koma-js";
+
+export default class Player extends Shape2D {
+  speed = 240;
+
+  onUpdate(dt: number): void {
+    const move = input.axis2D("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown");
+    this.x = clamp(this.x + move.x * this.speed * dt, 24, 776);
+    this.y = clamp(this.y + move.y * this.speed * dt, 24, 576);
+  }
+}
+`,
+        "scripts/Coin.ts": `import { Collider2D, Shape2D, Text2D, randRange } from "koma-js";
+
+export default class Coin extends Shape2D {
+  private score = 0;
+
+  onReady(): void {
+    const col = this.children.find((c): c is Collider2D => c instanceof Collider2D);
+    col?.onEnter.on(() => {
+      this.score += 1;
+      this.x = randRange(60, 740);
+      this.y = randRange(60, 540);
+      const label = this.scene?.getNode("ScoreLabel");
+      if (label instanceof Text2D) {
+        label.text = \`SCORE: \${this.score}\`;
+      }
+    });
+  }
+}
+`,
+      },
+    };
+  }
+
+  if (templateId === "platformer-starter") {
+    return {
+      scene: {
+        formatVersion: SCENE_FORMAT_VERSION,
+        root: {
+          type: "Scene",
+          name: "MainScene",
+          children: [
+            {
+              type: "TileMap",
+              name: "Stage",
+              props: {
+                x: 0,
+                y: 440,
+                tileWidth: 40,
+                tileHeight: 40,
+                columns: 4,
+                colorMap: { "1": "#6c7086", "2": "#a6e3a1" },
+                data: [
+                  [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                  [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+                  [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+                  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                ],
+              },
+            },
+            {
+              type: "Shape2D",
+              name: "Player",
+              script: "scripts/PlatformPlayer.ts",
+              props: {
+                shape: { kind: "rect", width: 32, height: 48, anchorX: 0.5, anchorY: 1 },
+                fillColor: "#4cc9f0",
+                x: 160,
+                y: 520,
+                moveSpeed: 220,
+              },
+              children: [
+                {
+                  type: "Camera2D",
+                  name: "MainCamera",
+                  props: { active: true, smoothing: 0.15 },
+                },
+              ],
+            },
+          ],
+        },
+      },
+      scripts: {
+        "scripts/PlatformPlayer.ts": `import { Shape2D, input } from "koma-js";
+
+export default class PlatformPlayer extends Shape2D {
+  moveSpeed = 220;
+  private vy = 0;
+  private readonly floorY = 520;
+
+  onUpdate(dt: number): void {
+    const dir = (input.isDown("ArrowRight") ? 1 : 0) - (input.isDown("ArrowLeft") ? 1 : 0);
+    this.x += dir * this.moveSpeed * dt;
+
+    if (this.y >= this.floorY && input.isJustPressed("Space")) {
+      this.vy = -420;
+    }
+    this.vy += 980 * dt;
+    this.y += this.vy * dt;
+    if (this.y >= this.floorY) {
+      this.y = this.floorY;
+      this.vy = 0;
+    }
+  }
+}
+`,
+      },
+    };
+  }
+
+  return {
+    scene: {
+      formatVersion: SCENE_FORMAT_VERSION,
+      root: {
+        type: "Scene",
+        name: "MainScene",
+        children: [
+          {
+            type: "Shape2D",
+            name: "Player",
+            props: {
+              shape: { kind: "rect", width: 40, height: 40, anchorX: 0.5, anchorY: 0.5 },
+              fillColor: "#4cc9f0",
+              x: 400,
+              y: 300,
+            },
+          },
+        ],
+      },
+    },
+    scripts: {},
+  };
+}
+
 /** 新規プロジェクトのテンプレート一式を生成して開く */
 export async function createProject(
   parentDir: string,
   rawName: string,
+  templateId: ProjectTemplateId = "empty",
 ): Promise<LoadedProject> {
   const trimmedName = rawName.trim();
   if (!trimmedName || /[\\/:*?"<>|]/.test(trimmedName)) {
@@ -103,25 +335,7 @@ export async function createProject(
     entryScene: "scenes/main.scene.json",
   };
 
-  const initialScene: SceneData = {
-    formatVersion: SCENE_FORMAT_VERSION,
-    root: {
-      type: "Scene",
-      name: "MainScene",
-      children: [
-        {
-          type: "Shape2D",
-          name: "Player",
-          props: {
-            shape: { kind: "rect", width: 40, height: 40, anchorX: 0.5, anchorY: 0.5 },
-            fillColor: "#4cc9f0",
-            x: 400,
-            y: 300,
-          },
-        },
-      ],
-    },
-  };
+  const { scene: initialScene, scripts } = buildTemplateAssets(templateId);
 
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
   await writeFile(
@@ -129,6 +343,10 @@ export async function createProject(
     `${JSON.stringify(initialScene, null, 2)}\n`,
     "utf8",
   );
+  for (const [relScriptPath, content] of Object.entries(scripts)) {
+    const target = resolveSafeProjectPath(projectDir, relScriptPath);
+    await writeFile(target, content, "utf8");
+  }
 
   const files = await listProjectFiles(projectDir);
   return {
@@ -332,5 +550,65 @@ export async function resolveAssetDataUrl(
   const mime = MIME_BY_EXT[ext] ?? "application/octet-stream";
   const buf = await readFile(target);
   return `data:${mime};base64,${buf.toString("base64")}`;
+}
+
+function isSameDir(a: string, b: string): boolean {
+  const ra = resolve(a);
+  const rb = resolve(b);
+  return process.platform === "win32" ? ra.toLowerCase() === rb.toLowerCase() : ra === rb;
+}
+
+/** 最近開いたプロジェクト履歴を読み込む */
+export async function loadRecentProjects(recentFilePath: string): Promise<RecentProjectEntry[]> {
+  if (!existsSync(recentFilePath)) return [];
+  try {
+    const raw = await readFile(recentFilePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is RecentProjectEntry =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof item.projectDir === "string" &&
+        typeof item.name === "string" &&
+        typeof item.lastOpenedAt === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** 最近開いたプロジェクト履歴にエントリを追加（先頭へ移動し最大件数を維持） */
+export async function recordRecentProject(
+  recentFilePath: string,
+  entry: { projectDir: string; name: string },
+  maxEntries = 10,
+): Promise<RecentProjectEntry[]> {
+  const resolvedDir = resolve(entry.projectDir);
+  const current = await loadRecentProjects(recentFilePath);
+  const next: RecentProjectEntry[] = [
+    {
+      projectDir: resolvedDir,
+      name: entry.name,
+      lastOpenedAt: new Date().toISOString(),
+    },
+    ...current.filter((item) => !isSameDir(item.projectDir, resolvedDir)),
+  ].slice(0, Math.max(1, maxEntries));
+
+  await mkdir(dirname(recentFilePath), { recursive: true });
+  await writeFile(recentFilePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+  return next;
+}
+
+/** 最近開いたプロジェクト履歴から指定ディレクトリを除外する */
+export async function removeRecentProject(
+  recentFilePath: string,
+  projectDir: string,
+): Promise<RecentProjectEntry[]> {
+  const current = await loadRecentProjects(recentFilePath);
+  const next = current.filter((item) => !isSameDir(item.projectDir, projectDir));
+  await mkdir(dirname(recentFilePath), { recursive: true });
+  await writeFile(recentFilePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+  return next;
 }
 

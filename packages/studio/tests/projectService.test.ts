@@ -7,10 +7,14 @@ import {
   createSceneFile,
   createScriptFile,
   importAssetFile,
+  importAssetFiles,
   listProjectFiles,
   loadPrefabFile,
+  loadRecentProjects,
   openProject,
   readProjectTextFile,
+  recordRecentProject,
+  removeRecentProject,
   resolveAssetDataUrl,
   resolveSafeProjectPath,
   savePrefabFile,
@@ -103,6 +107,52 @@ describe("studio/projectService", () => {
     const loaded = await loadPrefabFile(project.projectDir, rel);
     expect(loaded.name).toBe("Enemy");
     expect(loaded.children).toHaveLength(1);
+  });
+
+  it("createProject のテンプレート（coin-game / platformer-starter）でシーンとスクリプトが生成される", async () => {
+    const coinProj = await createProject(workDir, "coin-tpl", "coin-game");
+    expect(coinProj.files.scripts).toEqual(["scripts/Coin.ts", "scripts/Player.ts"]);
+    expect(coinProj.sceneData.root.children?.some((c) => c.name === "HUD")).toBe(true);
+
+    const platProj = await createProject(workDir, "plat-tpl", "platformer-starter");
+    expect(platProj.files.scripts).toEqual(["scripts/PlatformPlayer.ts"]);
+    expect(platProj.sceneData.root.children?.some((c) => c.type === "TileMap")).toBe(true);
+  });
+
+  it("recentProjects の記録・先頭移動・上限・削除が正しく動作する", async () => {
+    const recentPath = join(workDir, "recent.json");
+    expect(await loadRecentProjects(recentPath)).toEqual([]);
+
+    await recordRecentProject(recentPath, { projectDir: join(workDir, "a"), name: "A" }, 2);
+    await recordRecentProject(recentPath, { projectDir: join(workDir, "b"), name: "B" }, 2);
+    await recordRecentProject(recentPath, { projectDir: join(workDir, "c"), name: "C" }, 2);
+
+    let list = await loadRecentProjects(recentPath);
+    expect(list.map((i) => i.name)).toEqual(["C", "B"]);
+
+    // 既存エントリを再度開くと先頭へ移動する
+    await recordRecentProject(recentPath, { projectDir: join(workDir, "b"), name: "B" }, 2);
+    list = await loadRecentProjects(recentPath);
+    expect(list.map((i) => i.name)).toEqual(["B", "C"]);
+
+    const afterRemove = await removeRecentProject(recentPath, join(workDir, "b"));
+    expect(afterRemove.map((i) => i.name)).toEqual(["C"]);
+  });
+
+  it("importAssetFiles で複数アセットを一括取り込みし非対応拡張子を除外する", async () => {
+    const project = await createProject(workDir, "asset-batch");
+    const pngPath = join(workDir, "hero.png");
+    const wavPath = join(workDir, "jump.wav");
+    const txtPath = join(workDir, "notes.txt");
+    await writeFile(pngPath, "png-dummy", "utf8");
+    await writeFile(wavPath, "wav-dummy", "utf8");
+    await writeFile(txtPath, "ignore", "utf8");
+
+    const imported = await importAssetFiles(project.projectDir, [pngPath, wavPath, txtPath]);
+    expect(imported).toEqual(["assets/hero.png", "assets/jump.wav"]);
+
+    const files = await listProjectFiles(project.projectDir);
+    expect(files.assets).toEqual(["assets/hero.png", "assets/jump.wav"]);
   });
 });
 

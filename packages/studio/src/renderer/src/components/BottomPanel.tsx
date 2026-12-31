@@ -1,5 +1,8 @@
-import { type ReactNode, useState } from "react";
-import { useStudioStore } from "../stores/useStudioStore.js";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type StudioLogLevel, useStudioStore } from "../stores/useStudioStore.js";
+
+const IMAGE_ASSET_RE = /\.(png|jpe?g|webp|gif|svg)$/i;
+const AUDIO_ASSET_RE = /\.(wav|mp3|ogg)$/i;
 
 /**
  * 下部ペイン：アセット一覧 / コンソールログ タブパネル
@@ -20,8 +23,112 @@ export function BottomPanel(): ReactNode {
   const clearLogs = useStudioStore((s) => s.clearLogs);
 
   const [tab, setTab] = useState<"assets" | "console">("assets");
+  const [logFilter, setLogFilter] = useState<"all" | StudioLogLevel>("all");
   const [sceneName, setSceneName] = useState("stage1");
   const [scriptName, setScriptName] = useState("Player");
+  const [assetPreviews, setAssetPreviews] = useState<Record<string, string>>({});
+  const [assetDropActive, setAssetDropActive] = useState(false);
+  const [playingAudioPath, setPlayingAudioPath] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const api = window.studioApi;
+    if (!projectDir || !api) {
+      setAssetPreviews({});
+      return;
+    }
+
+    const imageAssets = files.assets.filter((f) => IMAGE_ASSET_RE.test(f));
+    if (imageAssets.length === 0) {
+      setAssetPreviews({});
+      return;
+    }
+
+    void Promise.all(
+      imageAssets.map(async (relPath) => {
+        const dataUrl = await api.resolveAssetDataUrl(projectDir, relPath);
+        return [relPath, dataUrl] as const;
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      const next: Record<string, string> = {};
+      for (const [relPath, dataUrl] of entries) {
+        if (dataUrl) next[relPath] = dataUrl;
+      }
+      setAssetPreviews(next);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [projectDir, files.assets]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+      audioRef.current = null;
+    };
+  }, []);
+
+  const handleToggleAudioPreview = async (relPath: string): Promise<void> => {
+    if (!projectDir || !window.studioApi) return;
+
+    if (playingAudioPath === relPath && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlayingAudioPath(null);
+      return;
+    }
+
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setPlayingAudioPath(null);
+
+    try {
+      const dataUrl = await window.studioApi.resolveAssetDataUrl(projectDir, relPath);
+      if (!dataUrl) return;
+      const audio = new Audio(dataUrl);
+      audio.onended = () => {
+        if (audioRef.current === audio) {
+          audioRef.current = null;
+          setPlayingAudioPath(null);
+        }
+      };
+      audioRef.current = audio;
+      setPlayingAudioPath(relPath);
+      await audio.play();
+    } catch (err) {
+      setPlayingAudioPath(null);
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDropAssets = async (e: React.DragEvent<HTMLDivElement>): Promise<void> => {
+    setAssetDropActive(false);
+    if (e.dataTransfer.types.includes("application/x-koma-asset")) return;
+    const api = window.studioApi;
+    if (!projectDir || !api || e.dataTransfer.files.length === 0) return;
+    e.preventDefault();
+
+    const paths = Array.from(e.dataTransfer.files)
+      .map((f) => api.getPathForFile(f))
+      .filter((p) => Boolean(p));
+    if (paths.length === 0) return;
+
+    try {
+      const added = await api.importAssetFiles(projectDir, paths);
+      if (added.length === 0) {
+        addLog("warn", "対応していないファイル形式のため取り込みをスキップしました。");
+        return;
+      }
+      const nextFiles = await api.listProjectFiles(projectDir);
+      setFiles(nextFiles);
+      addLog("info", `アセットを ${added.length} 件追加しました: ${added.join(", ")}`);
+    } catch (err) {
+      addLog("error", err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const handleImportAsset = async (): Promise<void> => {
     if (!projectDir || !window.studioApi) return;
@@ -145,9 +252,29 @@ export function BottomPanel(): ReactNode {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn" onClick={clearLogs}>
-            クリア
-          </button>
+          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+            {(
+              [
+                { id: "all", label: "すべて" },
+                { id: "info", label: "INFO" },
+                { id: "warn", label: "WARN" },
+                { id: "error", label: "ERROR" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`btn ${logFilter === f.id ? "btn-primary" : ""}`}
+                style={{ padding: "2px 8px", fontSize: "11px" }}
+                onClick={() => setLogFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+            <button type="button" className="btn" onClick={clearLogs} style={{ marginLeft: "4px" }}>
+              クリア
+            </button>
+          </div>
         )}
       </div>
 
@@ -249,13 +376,39 @@ export function BottomPanel(): ReactNode {
                 ))
               )}
             </div>
-            <div>
-              <div className="inspector-section-title">Assets（ビューポートへ D&D 配置）</div>
+            <div
+              onDragOver={(e) => {
+                if (
+                  e.dataTransfer.types.includes("Files") &&
+                  !e.dataTransfer.types.includes("application/x-koma-asset")
+                ) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                  setAssetDropActive(true);
+                }
+              }}
+              onDragLeave={() => setAssetDropActive(false)}
+              onDrop={(e) => void handleDropAssets(e)}
+              style={{
+                borderRadius: "4px",
+                padding: "4px",
+                border: assetDropActive ? "1px dashed var(--accent)" : "1px solid transparent",
+                background: assetDropActive ? "rgba(76, 201, 240, 0.08)" : "transparent",
+              }}
+            >
+              <div className="inspector-section-title">
+                Assets（OS から D&D 取込 / ビューポートへ配置）
+              </div>
               {files.assets.length === 0 ? (
-                <div style={{ color: "var(--text-muted)" }}>（なし）</div>
+                <div style={{ color: "var(--text-muted)" }}>
+                  （画像・音声ファイルをここへドロップ）
+                </div>
               ) : (
                 files.assets.map((f) => {
-                  const isImage = /\.(png|jpe?g|webp|gif|svg)$/i.test(f);
+                  const isImage = IMAGE_ASSET_RE.test(f);
+                  const isAudio = AUDIO_ASSET_RE.test(f);
+                  const previewUrl = isImage ? assetPreviews[f] : undefined;
+                  const isPlaying = playingAudioPath === f;
                   return (
                     <div
                       key={f}
@@ -267,38 +420,79 @@ export function BottomPanel(): ReactNode {
                       }}
                       title={isImage ? "ビューポートにドラッグして Sprite として配置" : f}
                       style={{
-                        padding: "2px 4px",
+                        padding: "3px 4px",
                         borderRadius: "3px",
                         cursor: isImage ? "grab" : "default",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
                       }}
                     >
-                      {f}
+                      {isImage && previewUrl && (
+                        <img
+                          src={previewUrl}
+                          alt=""
+                          style={{
+                            width: "20px",
+                            height: "20px",
+                            objectFit: "contain",
+                            borderRadius: "2px",
+                            background: "rgba(0,0,0,0.25)",
+                            flexShrink: 0,
+                          }}
+                        />
+                      )}
+                      {isAudio && (
+                        <button
+                          type="button"
+                          className={`btn ${isPlaying ? "btn-primary" : ""}`}
+                          style={{ padding: "1px 6px", fontSize: "11px", flexShrink: 0 }}
+                          onClick={() => void handleToggleAudioPreview(f)}
+                          title={isPlaying ? "試聴を停止" : "音声を試聴"}
+                        >
+                          {isPlaying ? "■" : "▶"}
+                        </button>
+                      )}
+                      <span
+                        style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {f}
+                      </span>
                     </div>
                   );
                 })
               )}
             </div>
           </div>
-        ) : logs.length === 0 ? (
-          <div style={{ color: "var(--text-muted)" }}>ログはありません。</div>
         ) : (
-          logs.map((entry) => (
-            <div
-              key={entry.id}
-              style={{
-                fontFamily: "monospace",
-                padding: "2px 0",
-                color:
-                  entry.level === "error"
-                    ? "var(--danger)"
-                    : entry.level === "warn"
-                      ? "var(--warning)"
-                      : "var(--text-main)",
-              }}
-            >
-              [{entry.timestamp}] [{entry.level.toUpperCase()}] {entry.message}
-            </div>
-          ))
+          (() => {
+            const visibleLogs =
+              logFilter === "all" ? logs : logs.filter((entry) => entry.level === logFilter);
+            if (visibleLogs.length === 0) {
+              return <div style={{ color: "var(--text-muted)" }}>ログはありません。</div>;
+            }
+            return visibleLogs.map((entry) => (
+              <div
+                key={entry.id}
+                style={{
+                  fontFamily: "monospace",
+                  padding: "2px 0",
+                  color:
+                    entry.level === "error"
+                      ? "var(--danger)"
+                      : entry.level === "warn"
+                        ? "var(--warning)"
+                        : "var(--text-main)",
+                }}
+              >
+                [{entry.timestamp}] [{entry.level.toUpperCase()}] {entry.message}
+              </div>
+            ));
+          })()
         )}
       </div>
     </section>

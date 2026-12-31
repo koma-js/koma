@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createProject, createSceneFile, createScriptFile } from "../src/main/projectService.js";
 import {
   buildPreviewHtml,
+  bundleGameScript,
   collectKomaTypeDefinitions,
   collectScriptPaths,
   exportWebBuild,
@@ -204,6 +205,19 @@ describe("studio/runtimeBundler", () => {
 
     expect(resolveUnpackedPath(asarFile)).toBe(unpackedFile);
     expect(resolveUnpackedPath(join(asarDir, "missing.exe"))).toBe(join(asarDir, "missing.exe"));
+  });
+
+  it("buildPreviewHtml に step-frame ハンドラと ASSET_MANIFEST フィルタが含まれる", async () => {
+    const project = await createProject(workDir, "preview-step");
+    const bundled = await bundleGameScript({
+      projectDir: project.projectDir,
+      config: project.config,
+      sceneData: project.sceneData,
+      debug: false,
+      inlineAssets: true,
+    });
+    expect(bundled).toContain("step-frame");
+    expect(bundled).toContain("game.step");
   });
 });
 

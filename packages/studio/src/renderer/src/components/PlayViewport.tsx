@@ -67,6 +67,10 @@ export function PlayViewport(): ReactNode {
     iframeRef.current?.contentWindow?.postMessage({ type: "set-paused", value: isPaused }, "*");
   }, [isPaused]);
 
+  const handleStepFrame = (): void => {
+    iframeRef.current?.contentWindow?.postMessage({ type: "step-frame" }, "*");
+  };
+
   return (
     <main className="pane pane-center">
       <div className="pane-header">
@@ -74,6 +78,17 @@ export function PlayViewport(): ReactNode {
           ビューポート ({config?.width ?? 800}x{config?.height ?? 600}) —{" "}
           {isPaused ? "一時停止中" : "再生中"}
         </span>
+        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleStepFrame}
+            disabled={!isPaused || !previewHtml}
+            title={isPaused ? "1 フレームだけ進める (1/60s)" : "一時停止中に利用できます"}
+          >
+            ⏭ 1フレーム送り
+          </button>
+        </div>
       </div>
       <div
         style={{

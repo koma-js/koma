@@ -15,6 +15,16 @@ export interface ProjectConfig {
   icon?: string;
 }
 
+/** 新規プロジェクト作成時のテンプレート種別 */
+export type ProjectTemplateId = "empty" | "coin-game" | "platformer-starter";
+
+/** 最近開いたプロジェクトの履歴エントリ */
+export interface RecentProjectEntry {
+  projectDir: string;
+  name: string;
+  lastOpenedAt: string;
+}
+
 /** プロジェクト内のファイル一覧スナップショット（プロジェクトルートからの相対パス） */
 export interface ProjectFilesSnapshot {
   scenes: string[];
@@ -55,6 +65,8 @@ export const IPC_CHANNELS = {
   SELECT_DIRECTORY: "studio:select-directory",
   CREATE_PROJECT: "studio:create-project",
   OPEN_PROJECT: "studio:open-project",
+  GET_RECENT_PROJECTS: "studio:get-recent-projects",
+  REMOVE_RECENT_PROJECT: "studio:remove-recent-project",
   SAVE_PROJECT_CONFIG: "studio:save-project-config",
   CREATE_SCENE: "studio:create-scene",
   LOAD_SCENE: "studio:load-scene",
@@ -63,6 +75,7 @@ export const IPC_CHANNELS = {
   LOAD_PREFAB: "studio:load-prefab",
   LIST_PROJECT_FILES: "studio:list-project-files",
   IMPORT_ASSET: "studio:import-asset",
+  IMPORT_ASSET_FILES: "studio:import-asset-files",
   CREATE_SCRIPT: "studio:create-script",
   READ_TEXT_FILE: "studio:read-text-file",
   WRITE_TEXT_FILE: "studio:write-text-file",
@@ -85,8 +98,14 @@ export interface FilesChangedEvent {
 export interface StudioBridgeApi {
   ping(): string;
   selectDirectory(title?: string): Promise<string | null>;
-  createProject(parentDir: string, projectName: string): Promise<LoadedProject>;
+  createProject(
+    parentDir: string,
+    projectName: string,
+    templateId?: ProjectTemplateId,
+  ): Promise<LoadedProject>;
   openProject(projectDir: string): Promise<LoadedProject>;
+  getRecentProjects(): Promise<RecentProjectEntry[]>;
+  removeRecentProject(projectDir: string): Promise<RecentProjectEntry[]>;
   saveProjectConfig(projectDir: string, config: ProjectConfig): Promise<void>;
   createScene(projectDir: string, sceneName: string): Promise<string>;
   loadScene(projectDir: string, relativePath: string): Promise<SceneData>;
@@ -95,6 +114,8 @@ export interface StudioBridgeApi {
   loadPrefab(projectDir: string, relativePath: string): Promise<NodeData>;
   listProjectFiles(projectDir: string): Promise<ProjectFilesSnapshot>;
   importAsset(projectDir: string): Promise<string | null>;
+  importAssetFiles(projectDir: string, sourcePaths: string[]): Promise<string[]>;
+  getPathForFile(file: File): string;
   createScript(projectDir: string, className: string): Promise<string>;
   readTextFile(projectDir: string, relativePath: string): Promise<string>;
   writeTextFile(projectDir: string, relativePath: string, content: string): Promise<void>;

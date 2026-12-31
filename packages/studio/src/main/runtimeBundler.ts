@@ -204,10 +204,11 @@ export async function bundleGameScript(options: BundleRuntimeOptions): Promise<s
     validScripts.push({ relPath, absPath, varName: `__Script${idx}` });
   });
 
-  // プレビュー用アセットマップの構築（Data URL 埋め込み）
+  // プレビュー用アセットマップの構築（Data URL 埋め込み。実行時読込可能な画像・音声のみ対象）
   const assetManifest: Record<string, string> = {};
   if (inlineAssets) {
     for (const assetPath of files.assets) {
+      if (!/\.(png|jpe?g|webp|gif|svg|wav|mp3|ogg)$/i.test(assetPath)) continue;
       const dataUrl = await resolveAssetDataUrl(projectDir, assetPath);
       if (dataUrl) {
         assetManifest[assetPath] = dataUrl;
@@ -298,7 +299,11 @@ async function boot() {
   });
 
   if (Object.keys(ASSET_MANIFEST).length > 0) {
-    await assets.load(ASSET_MANIFEST);
+    try {
+      await assets.load(ASSET_MANIFEST);
+    } catch (err) {
+      notifyParent("warn", "一部アセットの事前読み込みに失敗しました: " + (err instanceof Error ? err.message : String(err)));
+    }
   }
 
   const registry = createDefaultNodeRegistry();
@@ -418,6 +423,12 @@ async function boot() {
       } else {
         game.start(savedScene);
       }
+    } else if (msg.type === "step-frame") {
+      game.stop();
+      if (!savedScene.isActive) {
+        savedScene._activate();
+      }
+      game.step(1 / 60);
     }
   });
 }
