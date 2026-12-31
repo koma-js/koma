@@ -2,6 +2,12 @@ import { clamp, degToRad, radToDeg } from "koma-js";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../stores/useStudioStore.js";
 import {
+  collectTilePaletteIds,
+  paintTileCell,
+  type TileCell,
+  worldToTileCell,
+} from "../utils/tilePaint.js";
+import {
   collectViewportNodes,
   getGizmoHandles,
   hitTestGizmoHandle,
@@ -41,6 +47,16 @@ export function EditViewport(): ReactNode {
     zoom: 1,
   }));
   const [snapToGrid, setSnapToGrid] = useState(false);
+  const [tilePaintMode, setTilePaintMode] = useState(false);
+  const [paintTileId, setPaintTileId] = useState(1);
+  const [hoverTileCell, setHoverTileCell] = useState<TileCell | null>(null);
+  const paintGridRef = useRef<number[][] | null>(null);
+
+  const selectedEditorNode = rootNode
+    ? collectViewportNodes(rootNode).find((it) => it.node.editorId === selectedNodeId)?.node ?? null
+    : null;
+  const isTileMapSelected = selectedEditorNode?.type === "TileMap";
+  const isTilePaintActive = tilePaintMode && isTileMapSelected;
 
   // スプライト画像の Data URL キャッシュ
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -79,6 +95,13 @@ export function EditViewport(): ReactNode {
         startLocalY: number;
         startScaleX: number;
         startScaleY: number;
+      }
+    | {
+        kind: "tilePaint";
+        nodeId: string;
+        tileId: number;
+        lastRow: number;
+        lastCol: number;
       }
     | null
   >(null);
@@ -233,8 +256,41 @@ export function EditViewport(): ReactNode {
       ctx.restore();
     }
 
+    // TileMap ペイントモード時のホバーセルハイライト
+    if (isTilePaintActive && hoverTileCell && selected?.node.type === "TileMap") {
+      const tileW =
+        typeof selected.node.props["tileWidth"] === "number"
+          ? Math.max(1, selected.node.props["tileWidth"])
+          : 32;
+      const tileH =
+        typeof selected.node.props["tileHeight"] === "number"
+          ? Math.max(1, selected.node.props["tileHeight"])
+          : 32;
+      ctx.save();
+      ctx.translate(selected.worldX, selected.worldY);
+      ctx.rotate(degToRad(selected.worldAngle));
+      ctx.scale(selected.worldScaleX, selected.worldScaleY);
+      ctx.fillStyle = "rgba(76, 201, 240, 0.25)";
+      ctx.strokeStyle = "#f9e2af";
+      ctx.lineWidth = 2 / camera.zoom;
+      ctx.fillRect(hoverTileCell.col * tileW, hoverTileCell.row * tileH, tileW, tileH);
+      ctx.strokeRect(hoverTileCell.col * tileW, hoverTileCell.row * tileH, tileW, tileH);
+      ctx.restore();
+    }
+
     ctx.restore();
-  }, [rootNode, config, gameWidth, gameHeight, camera, selectedNodeId, showDebug, assetVersion]);
+  }, [
+    rootNode,
+    config,
+    gameWidth,
+    gameHeight,
+    camera,
+    selectedNodeId,
+    showDebug,
+    assetVersion,
+    isTilePaintActive,
+    hoverTileCell,
+  ]);
 
   useEffect(() => {
     drawViewport();
@@ -265,8 +321,12 @@ export function EditViewport(): ReactNode {
     if (!rootNode) return;
     const { sx, sy, width, height } = getLocalCanvasCoords(e.clientX, e.clientY);
 
-    // 中ボタン・右ボタン・Alt+左ドラッグでパン
-    if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
+    // 中ボタン・Alt+左ドラッグ（または通常時の右ボタン）でパン
+    if (
+      e.button === 1 ||
+      (e.button === 2 && !isTilePaintActive) ||
+      (e.button === 0 && e.altKey)
+    ) {
       e.preventDefault();
       dragStateRef.current = {
         kind: "pan",
@@ -278,8 +338,6 @@ export function EditViewport(): ReactNode {
       return;
     }
 
-    if (e.button !== 0) return;
-
     const worldPos = screenToWorld(sx, sy, width, height, camera);
     const imageSizes = new Map<string, { width: number; height: number }>();
     for (const [k, img] of imageCacheRef.current.entries()) {
@@ -287,6 +345,38 @@ export function EditViewport(): ReactNode {
     }
     const items = collectViewportNodes(rootNode, imageSizes);
     const selected = items.find((it) => it.node.editorId === selectedNodeId);
+
+    // TileMap ペイントモード（左クリック: 配置、右クリック: 消しゴム）
+    if (isTilePaintActive && selected?.node.type === "TileMap" && (e.button === 0 || e.button === 2)) {
+      e.preventDefault();
+      const tileW =
+        typeof selected.node.props["tileWidth"] === "number"
+          ? Math.max(1, selected.node.props["tileWidth"])
+          : 32;
+      const tileH =
+        typeof selected.node.props["tileHeight"] === "number"
+          ? Math.max(1, selected.node.props["tileHeight"])
+          : 32;
+      const cell = worldToTileCell(worldPos.x, worldPos.y, selected, tileW, tileH);
+      if (!cell) return;
+
+      const tileId = e.button === 2 ? 0 : paintTileId;
+      const nextGrid = paintTileCell(selected.node.props["data"], cell.row, cell.col, tileId);
+      paintGridRef.current = nextGrid;
+      beginHistoryBatch();
+      dragStateRef.current = {
+        kind: "tilePaint",
+        nodeId: selected.node.editorId,
+        tileId,
+        lastRow: cell.row,
+        lastCol: cell.col,
+      };
+      updateNodeProps(selected.node.editorId, { data: nextGrid }, { recordHistory: false });
+      return;
+    }
+
+    if (e.button !== 0) return;
+
     if (selected) {
       const gizmoHit = hitTestGizmoHandle(selected, worldPos.x, worldPos.y, camera.zoom);
       if (gizmoHit?.kind === "rotate") {
@@ -361,9 +451,8 @@ export function EditViewport(): ReactNode {
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>): void => {
     const drag = dragStateRef.current;
-    if (!drag) return;
 
-    if (drag.kind === "pan") {
+    if (drag?.kind === "pan") {
       const dxScreen = e.clientX - drag.startClientX;
       const dyScreen = e.clientY - drag.startClientY;
       setCamera((prev) => ({
@@ -376,6 +465,42 @@ export function EditViewport(): ReactNode {
 
     const { sx, sy, width, height } = getLocalCanvasCoords(e.clientX, e.clientY);
     const worldPos = screenToWorld(sx, sy, width, height, camera);
+
+    // TileMap ペイントモードのホバー＆連続ペイント
+    if (isTilePaintActive && rootNode) {
+      const items = collectViewportNodes(rootNode);
+      const selected = items.find((it) => it.node.editorId === selectedNodeId);
+      if (selected?.node.type === "TileMap") {
+        const tileW =
+          typeof selected.node.props["tileWidth"] === "number"
+            ? Math.max(1, selected.node.props["tileWidth"])
+            : 32;
+        const tileH =
+          typeof selected.node.props["tileHeight"] === "number"
+            ? Math.max(1, selected.node.props["tileHeight"])
+            : 32;
+        const cell = worldToTileCell(worldPos.x, worldPos.y, selected, tileW, tileH);
+        setHoverTileCell((prev) => {
+          if (!prev && !cell) return prev;
+          if (prev && cell && prev.row === cell.row && prev.col === cell.col) return prev;
+          return cell;
+        });
+
+        if (drag?.kind === "tilePaint" && cell && (cell.row !== drag.lastRow || cell.col !== drag.lastCol)) {
+          drag.lastRow = cell.row;
+          drag.lastCol = cell.col;
+          const baseGrid = paintGridRef.current ?? selected.node.props["data"];
+          const nextGrid = paintTileCell(baseGrid, cell.row, cell.col, drag.tileId);
+          paintGridRef.current = nextGrid;
+          updateNodeProps(drag.nodeId, { data: nextGrid }, { recordHistory: false });
+        }
+      }
+      if (!drag || drag.kind === "tilePaint") return;
+    } else if (hoverTileCell) {
+      setHoverTileCell(null);
+    }
+
+    if (!drag) return;
 
     if (drag.kind === "rotate") {
       const currentAngle = radToDeg(
@@ -415,6 +540,8 @@ export function EditViewport(): ReactNode {
       return;
     }
 
+    if (drag.kind !== "move") return;
+
     const dxWorld = worldPos.x - drag.startWorldX;
     const dyWorld = worldPos.y - drag.startWorldY;
     const localDelta = worldDeltaToLocal(
@@ -440,6 +567,7 @@ export function EditViewport(): ReactNode {
       commitHistoryBatch();
     }
     dragStateRef.current = null;
+    paintGridRef.current = null;
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>): void => {
@@ -480,6 +608,15 @@ export function EditViewport(): ReactNode {
           ビューポート ({gameWidth}x{gameHeight}) — 編集モード
         </span>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          {isTileMapSelected && (
+            <button
+              type="button"
+              className={`btn ${isTilePaintActive ? "btn-primary" : ""}`}
+              onClick={() => setTilePaintMode((v) => !v)}
+            >
+              タイルペイント: {isTilePaintActive ? "ON" : "OFF"}
+            </button>
+          )}
           <button
             type="button"
             className={`btn ${snapToGrid ? "btn-primary" : ""}`}
@@ -495,6 +632,78 @@ export function EditViewport(): ReactNode {
           </button>
         </div>
       </div>
+      {isTilePaintActive && selectedEditorNode && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "4px 10px",
+            borderBottom: "1px solid var(--border-color)",
+            background: "var(--bg-panel)",
+            fontSize: "12px",
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ color: "var(--text-muted)" }}>パレット:</span>
+          <button
+            type="button"
+            className={`btn ${paintTileId === 0 ? "btn-primary" : ""}`}
+            style={{ padding: "2px 8px", fontSize: "12px" }}
+            onClick={() => setPaintTileId(0)}
+          >
+            0: 消しゴム
+          </button>
+          {collectTilePaletteIds(
+            selectedEditorNode.props["colorMap"],
+            selectedEditorNode.props["data"],
+          ).map((id) => {
+            const colorMap = (selectedEditorNode.props["colorMap"] ?? {}) as Record<string, string>;
+            const swatch = colorMap[String(id)] ?? "#4cc9f0";
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`btn ${paintTileId === id ? "btn-primary" : ""}`}
+                style={{
+                  padding: "2px 8px",
+                  fontSize: "12px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+                onClick={() => setPaintTileId(id)}
+              >
+                <span
+                  style={{
+                    width: "10px",
+                    height: "10px",
+                    borderRadius: "2px",
+                    background: swatch,
+                    display: "inline-block",
+                    border: "1px solid rgba(255,255,255,0.4)",
+                  }}
+                />
+                {id}
+              </button>
+            );
+          })}
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", marginLeft: "4px" }}>
+            <span style={{ color: "var(--text-muted)" }}>ID:</span>
+            <input
+              type="number"
+              min={0}
+              className="input"
+              style={{ width: "52px", padding: "2px 6px", fontSize: "12px" }}
+              value={paintTileId}
+              onChange={(e) => setPaintTileId(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            />
+          </label>
+          <span style={{ color: "var(--text-muted)", marginLeft: "auto" }}>
+            左クリック: 配置 / 右クリック: 消去 / 中ボタン・Alt: 移動
+          </span>
+        </div>
+      )}
       <div
         ref={containerRef}
         style={{ flex: 1, position: "relative", overflow: "hidden", minHeight: 0 }}
@@ -504,7 +713,10 @@ export function EditViewport(): ReactNode {
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
+          onMouseLeave={() => {
+            setHoverTileCell(null);
+            handleMouseUp();
+          }}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           onWheel={handleWheel}
