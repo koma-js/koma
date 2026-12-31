@@ -1,16 +1,24 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { NodeData, SceneData } from "koma-js";
-import { IPC_CHANNELS, type ProjectConfig, type StudioBridgeApi } from "../shared/ipc.js";
+import {
+  IPC_CHANNELS,
+  type ProjectConfig,
+  type ProjectTemplateId,
+  type StudioBridgeApi,
+} from "../shared/ipc.js";
 
 // contextBridge 経由でレンダラーへ型付き IPC API を公開する
 const studioApi: StudioBridgeApi = {
   ping: () => "pong",
   selectDirectory: (title?: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.SELECT_DIRECTORY, title),
-  createProject: (parentDir: string, projectName: string) =>
-    ipcRenderer.invoke(IPC_CHANNELS.CREATE_PROJECT, parentDir, projectName),
+  createProject: (parentDir: string, projectName: string, templateId?: ProjectTemplateId) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CREATE_PROJECT, parentDir, projectName, templateId),
   openProject: (projectDir: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.OPEN_PROJECT, projectDir),
+  getRecentProjects: () => ipcRenderer.invoke(IPC_CHANNELS.GET_RECENT_PROJECTS),
+  removeRecentProject: (projectDir: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.REMOVE_RECENT_PROJECT, projectDir),
   saveProjectConfig: (projectDir: string, config: ProjectConfig) =>
     ipcRenderer.invoke(IPC_CHANNELS.SAVE_PROJECT_CONFIG, projectDir, config),
   createScene: (projectDir: string, sceneName: string) =>

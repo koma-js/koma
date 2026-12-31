@@ -1,6 +1,7 @@
-import { BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { join } from "node:path";
 import type { NodeData, SceneData } from "koma-js";
-import { IPC_CHANNELS, type ProjectConfig } from "../shared/ipc.js";
+import { IPC_CHANNELS, type ProjectConfig, type ProjectTemplateId } from "../shared/ipc.js";
 import { exportDesktopBuild } from "./desktopExporter.js";
 import { startWatchingProject, stopWatchingProject } from "./fileWatcher.js";
 import {
@@ -10,9 +11,12 @@ import {
   importAssetFile,
   listProjectFiles,
   loadPrefabFile,
+  loadRecentProjects,
   loadScene,
   openProject,
   readProjectTextFile,
+  recordRecentProject,
+  removeRecentProject,
   resolveAssetDataUrl,
   savePrefabFile,
   saveProjectConfig,
@@ -20,6 +24,10 @@ import {
   writeProjectTextFile,
 } from "./projectService.js";
 import { buildPreviewHtml, collectKomaTypeDefinitions, exportWebBuild } from "./runtimeBundler.js";
+
+function getRecentProjectsFilePath(): string {
+  return join(app.getPath("userData"), "recent-projects.json");
+}
 
 /**
  * Studio 用 IPC ハンドラ一式を登録する
@@ -40,12 +48,36 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(
     IPC_CHANNELS.CREATE_PROJECT,
-    async (_event, parentDir: string, projectName: string) =>
-      createProject(parentDir, projectName),
+    async (
+      _event,
+      parentDir: string,
+      projectName: string,
+      templateId?: ProjectTemplateId,
+    ) => {
+      const loaded = await createProject(parentDir, projectName, templateId);
+      await recordRecentProject(getRecentProjectsFilePath(), {
+        projectDir: loaded.projectDir,
+        name: loaded.config.name,
+      });
+      return loaded;
+    },
   );
 
-  ipcMain.handle(IPC_CHANNELS.OPEN_PROJECT, async (_event, projectDir: string) =>
-    openProject(projectDir),
+  ipcMain.handle(IPC_CHANNELS.OPEN_PROJECT, async (_event, projectDir: string) => {
+    const loaded = await openProject(projectDir);
+    await recordRecentProject(getRecentProjectsFilePath(), {
+      projectDir: loaded.projectDir,
+      name: loaded.config.name,
+    });
+    return loaded;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.GET_RECENT_PROJECTS, async () =>
+    loadRecentProjects(getRecentProjectsFilePath()),
+  );
+
+  ipcMain.handle(IPC_CHANNELS.REMOVE_RECENT_PROJECT, async (_event, projectDir: string) =>
+    removeRecentProject(getRecentProjectsFilePath(), projectDir),
   );
 
   ipcMain.handle(
