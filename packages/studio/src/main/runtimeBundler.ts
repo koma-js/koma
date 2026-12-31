@@ -423,6 +423,12 @@ async function boot() {
       } else {
         game.start(savedScene);
       }
+    } else if (msg.type === "step-frame") {
+      game.stop();
+      if (!savedScene.isActive) {
+        savedScene._activate();
+      }
+      game.step(1 / 60);
     }
   });
 }

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useStudioStore } from "../stores/useStudioStore.js";
+import { type StudioLogLevel, useStudioStore } from "../stores/useStudioStore.js";
 
 const IMAGE_ASSET_RE = /\.(png|jpe?g|webp|gif|svg)$/i;
 const AUDIO_ASSET_RE = /\.(wav|mp3|ogg)$/i;
@@ -23,6 +23,7 @@ export function BottomPanel(): ReactNode {
   const clearLogs = useStudioStore((s) => s.clearLogs);
 
   const [tab, setTab] = useState<"assets" | "console">("assets");
+  const [logFilter, setLogFilter] = useState<"all" | StudioLogLevel>("all");
   const [sceneName, setSceneName] = useState("stage1");
   const [scriptName, setScriptName] = useState("Player");
   const [assetPreviews, setAssetPreviews] = useState<Record<string, string>>({});
@@ -251,9 +252,29 @@ export function BottomPanel(): ReactNode {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn" onClick={clearLogs}>
-            クリア
-          </button>
+          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+            {(
+              [
+                { id: "all", label: "すべて" },
+                { id: "info", label: "INFO" },
+                { id: "warn", label: "WARN" },
+                { id: "error", label: "ERROR" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`btn ${logFilter === f.id ? "btn-primary" : ""}`}
+                style={{ padding: "2px 8px", fontSize: "11px" }}
+                onClick={() => setLogFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+            <button type="button" className="btn" onClick={clearLogs} style={{ marginLeft: "4px" }}>
+              クリア
+            </button>
+          </div>
         )}
       </div>
 
@@ -447,26 +468,31 @@ export function BottomPanel(): ReactNode {
               )}
             </div>
           </div>
-        ) : logs.length === 0 ? (
-          <div style={{ color: "var(--text-muted)" }}>ログはありません。</div>
         ) : (
-          logs.map((entry) => (
-            <div
-              key={entry.id}
-              style={{
-                fontFamily: "monospace",
-                padding: "2px 0",
-                color:
-                  entry.level === "error"
-                    ? "var(--danger)"
-                    : entry.level === "warn"
-                      ? "var(--warning)"
-                      : "var(--text-main)",
-              }}
-            >
-              [{entry.timestamp}] [{entry.level.toUpperCase()}] {entry.message}
-            </div>
-          ))
+          (() => {
+            const visibleLogs =
+              logFilter === "all" ? logs : logs.filter((entry) => entry.level === logFilter);
+            if (visibleLogs.length === 0) {
+              return <div style={{ color: "var(--text-muted)" }}>ログはありません。</div>;
+            }
+            return visibleLogs.map((entry) => (
+              <div
+                key={entry.id}
+                style={{
+                  fontFamily: "monospace",
+                  padding: "2px 0",
+                  color:
+                    entry.level === "error"
+                      ? "var(--danger)"
+                      : entry.level === "warn"
+                        ? "var(--warning)"
+                        : "var(--text-main)",
+                }}
+              >
+                [{entry.timestamp}] [{entry.level.toUpperCase()}] {entry.message}
+              </div>
+            ));
+          })()
         )}
       </div>
     </section>
