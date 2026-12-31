@@ -3,6 +3,7 @@
 各バージョンの詳細な変更内容は `changelogs/` 配下のリリースノートを参照してください。
 
 ## `@koma/studio`
+- [studio@v0.6.0](./changelogs/studio/v0/v0.6.0.md) (2027-01-01) — Studio Phase 5（TileMap ブラシ編集・最近のプロジェクト＆テンプレート・アセット D&D／サムネイル／試聴・`AnimatedSprite` 再生プレビュー・1フレーム送り＆ログフィルタ）
 - [studio@v0.5.0](./changelogs/studio/v0/v0.5.0.md) (2026-12-30) — `koma-js` v0.5.0 同期（`AnimatedSprite` / `Timer` ノード対応・編集ビューポート描画・インスペクタ・ドキュメント更新）
 - [studio@v0.4.3](./changelogs/studio/v0/v0.4.3.md) (2026-12-26) — インストーラ版の `asar: false` 化による「アプリ書き出し」依存解決エラー修正
 - [studio@v0.4.2](./changelogs/studio/v0/v0.4.2.md) (2026-12-26) — インストーラ版での `esbuild` 読み込み順序（動的 `import` 化）修正
