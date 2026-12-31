@@ -42,14 +42,10 @@ Git タグおよびパッケージのバージョンには **セマンティッ�
 | **`v0.4.0`** | `SceneLoader` / `NodeRegistry` 等のシリアライズ境界実装完了 |
 | **`studio@v0.1.0`** | `packages/studio`（Electron 製 GUI エンジン）MVP 完成（この節目から独立タグ運用へ移行） |
 
-### タグを打つ手順（3ステップ）
+### リリース＆タグ作成の手順（3ステップ）
 1. `packages/koma/package.json` の `"version"` と `packages/koma/src/index.ts` の `KOMA_VERSION`（`studio` の場合は `packages/studio/package.json` の `"version"`）を次のバージョンへ更新し、`changelogs/<package>/v<major>/v<version>.md` とルートの `CHANGELOG.md` を追記してコミットする。
 2. `main` ブランチで GitHub Actions の CI（`typecheck` / `test` / `build`）が通過したことを確認する。
-3. 該当コミットに対して注釈付きタグを作成して push する。
-   ```bash
-   git tag -a v0.2.0 -m "release: v0.2.0"
-   git push origin v0.2.0
-   ```
+3. GitHub の **Releases → Draft a new release** から、対象ブランチ（`main`）を指定してタグ（`v0.x.y` または `studio@v0.x.y`）を作成すると同時に、リリースノートを記載して公開する（`v0.x` 系は Pre-release 扱い）。公開と同時に作成されたタグをトリガーとして自動配布ワークフローが実行される。
 
 ---
 
@@ -57,10 +53,10 @@ Git タグおよびパッケージのバージョンには **セマンティッ�
 
 | 対象 | 場所・形式 | 導入・更新タイミング |
 | :--- | :--- | :--- |
-| **パッケージの `version`** | `packages/koma/package.json` の `"version"`<br>将来の `packages/studio/package.json` | Git タグを打つ**直前**のリリース準備コミットで更新する。 |
+| **パッケージの `version`** | `packages/koma/package.json` の `"version"`<br>将来の `packages/studio/package.json` | GitHub でリリース＆タグを作成する**直前**のリリース準備コミットで更新する。 |
 | **ランタイム定数** | `packages/koma/src/index.ts` の `KOMA_VERSION` | `package.json` の `"version"` と同じタイミングで揃えて更新する。 |
 | **データ形式バージョン** | `*.scene.json` / `koma.project.json` の `"formatVersion": 1`（整数連番） | シリアライズ境界／Studio 保存機能を実装するときに `1` で導入。過去の JSON が読めなくなる**破壊的構造変更時のみ** `+1` する。 |
-| **リリースノート** | `CHANGELOG.md`（一覧）<br>`changelogs/<package>/v<major>/v<version>.md`（詳細）<br>および GitHub Releases | Git タグを打つ**直前のリリース準備コミット**でファイルを作成・追記し、タグ push 後に GitHub Releases へ「概要＋主な変更点＋詳細リンク」を記載して公開する。 |
+| **リリースノート** | `CHANGELOG.md`（一覧）<br>`changelogs/<package>/v<major>/v<version>.md`（詳細）<br>および GitHub Releases | リリース準備コミットでファイルを作成・追記し、GitHub Releases からタグ作成と同時に「概要＋主な変更点＋詳細リンク」を記載して公開する。 |
 | **ドキュメント対象表記** | `apps/docs-web/` 内の対応バージョン表示 | `docs-web` 初期構築時、およびマイナー／メジャーリリース（`v0.2.0` 等）のタイミングで更新する。 |
 
 ### GitHub Releases 記載テンプレート
