@@ -105,7 +105,7 @@ const config: Config = {
         },
         {
           href: "https://github.com/koma-js/koma/releases",
-          label: "v0.4.1",
+          label: "v0.5.0",
           position: "right",
         },
         {

@@ -20,10 +20,10 @@ export default function Download(): ReactNode {
             margin: "2rem 0",
           }}
         >
-          <h2 style={{ marginTop: 0 }}>最新版：koma Studio v0.4.3</h2>
+          <h2 style={{ marginTop: 0 }}>最新版：koma Studio v0.5.0</h2>
           <p>
             4ペインのビジュアルエディタ、内蔵 Monaco TypeScript エディタ、プレハブ機能、
-            <code>TileMap</code> / <code>ParticleSystem</code> 編集、Web・デスクトップアプリ書き出しに対応しています。
+            <code>TileMap</code> / <code>ParticleSystem</code> / <code>AnimatedSprite</code> / <code>Timer</code> 編集、Web・デスクトップアプリ書き出しに対応しています。
           </p>
           <ul>
             <li><strong>Windows</strong>：<code>koma Studio Setup x.x.x.exe</code>（NSIS インストーラ）</li>
